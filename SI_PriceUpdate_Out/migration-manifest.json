@@ -1,0 +1,40 @@
+{
+  "interface": "interface:|BS_ERP|SI_PriceUpdate_Out|urn:example:pricing",
+  "entries": [
+    {
+      "key": "integratedConfiguration:|BS_ERP|SI_PriceUpdate_Out|urn:example:pricing||",
+      "target": {
+        "file": "src/SIPriceUpdateOutFunction/Functions/PriceUpdateFunctions.cs",
+        "symbol": "PriceUpdateFunctions.ReceiveAsync"
+      }
+    },
+    {
+      "key": "communicationChannel:|BS_ERP|CC_Price_HTTP_Sender",
+      "target": {
+        "file": "src/SIPriceUpdateOutFunction/Functions/PriceUpdateFunctions.cs",
+        "symbol": "PriceUpdateFunctions.ReceiveAsync"
+      }
+    },
+    {
+      "key": "communicationChannel:|BS_STORES|CC_Price_SOAP_Receiver",
+      "target": {
+        "file": "src/SIPriceUpdateOutFunction/Clients/StoresClient.cs",
+        "symbol": "StoresClient"
+      }
+    },
+    {
+      "key": "operationMapping:SC_ASYNC, 1.0 of example.com|urn:example:pricing|OM_PriceUpdate_to_Stores",
+      "target": {
+        "file": "src/SIPriceUpdateOutFunction/Services/PriceUpdateService.cs",
+        "symbol": "PriceUpdateService.DeliverAsync"
+      }
+    },
+    {
+      "key": "xslt:SC_ASYNC, 1.0 of example.com|urn:example:pricing|PriceToStore",
+      "target": {
+        "file": "src/SIPriceUpdateOutFunction/Mappings/PriceToStore.xsl",
+        "symbol": "PriceToStore.xsl"
+      }
+    }
+  ]
+}
