@@ -1,0 +1,13 @@
+<Project>
+  <!-- PI/PO's XSLT mappings, embedded byte for byte as exported, and the value mappings they look up
+       (value-mappings.json, only when the interface has lookups): Helpers/XsltMapping.cs reads each one as
+       "Mappings/{file name}". Added by AI2Dev's build: never change it, and never change the files in Mappings/. -->
+  <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)/Mappings')">
+    <EmbeddedResource Include="Mappings/*.xsl;Mappings/*.xslt" LogicalName="Mappings/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)/Mappings/value-mappings.json')">
+    <EmbeddedResource Include="Mappings/value-mappings.json" LogicalName="Mappings/value-mappings.json" />
+    <!-- The Functions SDK makes every *.json a content file: the table is in the assembly, not beside it -->
+    <Content Remove="Mappings/value-mappings.json" />
+  </ItemGroup>
+</Project>

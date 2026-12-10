@@ -1,0 +1,47 @@
+{
+  "interface": "interface:|BS_WEBSHOP|SI_Order_Out|urn:example:sales",
+  "entries": [
+    {
+      "key": "integratedConfiguration:|BS_WEBSHOP|SI_Order_Out|urn:example:sales||",
+      "target": {
+        "file": "src/SIOrderOutFunction/Functions/OrderFunctions.cs",
+        "symbol": "OrderFunctions.RunAsync"
+      }
+    },
+    {
+      "key": "communicationChannel:|BS_WEBSHOP|CC_Order_SOAP_Sender",
+      "target": {
+        "file": "src/SIOrderOutFunction/Functions/OrderFunctions.cs",
+        "symbol": "OrderFunctions.RunAsync"
+      }
+    },
+    {
+      "key": "communicationChannel:|BS_ERP|CC_SalesOrder_REST_Receiver",
+      "target": {
+        "file": "src/SIOrderOutFunction/Clients/ErpClient.cs",
+        "symbol": "ErpClient"
+      }
+    },
+    {
+      "key": "operationMapping:SC_SALES, 1.0 of example.com|urn:example:sales|OM_Order_to_SalesOrder",
+      "target": {
+        "file": "src/SIOrderOutFunction/Services/OrderService.cs",
+        "symbol": "OrderService.ProcessAsync"
+      }
+    },
+    {
+      "key": "xslt:SC_SALES, 1.0 of example.com|urn:example:sales|OrderToSalesOrder",
+      "target": {
+        "file": "src/SIOrderOutFunction/Mappings/OrderToSalesOrder.xsl",
+        "symbol": "OrderToSalesOrder.xsl"
+      }
+    },
+    {
+      "key": "xslt:SC_SALES, 1.0 of example.com|urn:example:sales|SalesOrderResponseToConfirmation",
+      "target": {
+        "file": "src/SIOrderOutFunction/Mappings/SalesOrderResponseToConfirmation.xsl",
+        "symbol": "SalesOrderResponseToConfirmation.xsl"
+      }
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "functionStarted": true,
+  "startedAt": "2026-12-09T11:29:00.7865834+00:00",
+  "finishedAt": "2026-12-09T11:29:10.8998784+00:00",
+  "cases": [
+    {
+      "id": "SI_Order_Out/order-no-items",
+      "name": "Order without items, empty answer",
+      "passed": true,
+      "status": 200,
+      "durationMs": 1042,
+      "checks": [
+        {
+          "name": "the sender gets status 200",
+          "passed": true
+        },
+        {
+          "name": "the receiver is called once (PI/PO calls it once, no retry)",
+          "passed": true
+        },
+        {
+          "name": "the message to the receiver is PI/PO's (after the request mapping steps)",
+          "passed": true,
+          "detail": "same XML"
+        },
+        {
+          "name": "the answer is a SOAP 1.1 envelope, as the sender's request",
+          "passed": true
+        },
+        {
+          "name": "the answer to the sender is PI/PO's (after the response mapping steps)",
+          "passed": true,
+          "detail": "same XML"
+        }
+      ]
+    },
+    {
+      "id": "SI_Order_Out/order-special-characters",
+      "name": "Customer name with & < > and umlauts",
+      "passed": true,
+      "status": 200,
+      "durationMs": 993,
+      "checks": [
+        {
+          "name": "the sender gets status 200",
+          "passed": true
+        },
+        {
+          "name": "the receiver is called once (PI/PO calls it once, no retry)",
+          "passed": true
+        },
+        {
+          "name": "the message to the receiver is PI/PO's (after the request mapping steps)",
+          "passed": true,
+          "detail": "same XML"
+        },
+        {
+          "name": "the answer is a SOAP 1.1 envelope, as the sender's request",
+          "passed": true
+        },
+        {
+          "name": "the answer to the sender is PI/PO's (after the response mapping steps)",
+          "passed": true,
+          "detail": "same XML"
+        }
+      ]
+    },
+    {
+      "id": "SI_Order_Out/order-two-items",
+      "name": "Order with two items",
+      "passed": true,
+      "status": 200,
+      "durationMs": 62,
+      "checks": [
+        {
+          "name": "the sender gets status 200",
+          "passed": true
+        },
+        {
+          "name": "the receiver is called once (PI/PO calls it once, no retry)",
+          "passed": true
+        },
+        {
+          "name": "the message to the receiver is PI/PO's (after the request mapping steps)",
+          "passed": true,
+          "detail": "same XML"
+        },
+        {
+          "name": "the answer is a SOAP 1.1 envelope, as the sender's request",
+          "passed": true
+        },
+        {
+          "name": "the answer to the sender is PI/PO's (after the response mapping steps)",
+          "passed": true,
+          "detail": "same XML"
+        }
+      ]
+    },
+    {
+      "id": "SI_Order_Out/receiver-error",
+      "name": "Receiver error",
+      "passed": true,
+      "status": 500,
+      "durationMs": 42,
+      "checks": [
+        {
+          "name": "the sender gets status 500 (the receiver failed)",
+          "passed": true
+        },
+        {
+          "name": "the receiver is called once (PI/PO calls it once, no retry)",
+          "passed": true
+        },
+        {
+          "name": "the message to the receiver is PI/PO's (after the request mapping steps)",
+          "passed": true,
+          "detail": "same XML"
+        },
+        {
+          "name": "the sender gets a SOAP Fault",
+          "passed": true
+        },
+        {
+          "name": "its faultcode is soap:Server (a QName, as PI/PO sends)",
+          "passed": true
+        },
+        {
+          "name": "nothing of the receiver's error reaches the sender (no fault mapping: PI/PO raises a system error)",
+          "passed": true
+        }
+      ]
+    }
+  ]
+}

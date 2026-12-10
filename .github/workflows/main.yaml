@@ -1,0 +1,56 @@
+name: .NET Function CI/CD
+
+on:
+  push:
+    branches:
+      - 'pipo-demo-order-function'
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      # 1. Checkout
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      # 2. Azure Login
+      - name: Azure Login
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.PIPO_DEMO_AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.PIPO_DEMO_AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.PIPO_DEMO_AZURE_SUBSCRIPTION_ID }}
+
+      # 3. Install dependencies
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zip
+
+      # 4. Set execute permission
+      - name: Make script executable
+        run: chmod +x .github/scripts/deployment.sh
+
+      # 5. Run your deployment script
+      - name: Build & Deploy Azure Function
+        env:
+          # The deploy's settings and the app settings the code reads, from repo secrets (added by the migration)
+          AZURE_SUBNET_ID: ${{ secrets.PIPO_DEMO_SUBNET_ORDER }}
+          APPSETTING_SalesOrderReceiver__Url: ${{ secrets.PIPO_DEMO_SalesOrderReceiver__Url }}
+          APPSETTING_SalesOrderReceiver__TimeoutSeconds: ${{ secrets.PIPO_DEMO_SalesOrderReceiver__TimeoutSeconds }}
+          APPSETTING_SalesOrderReceiver__User: ${{ secrets.PIPO_DEMO_SalesOrderReceiver__User }}
+          APPSETTING_SalesOrderReceiver__Password: ${{ secrets.PIPO_DEMO_SalesOrderReceiver__Password }}
+          APPSETTING_SalesOrderReceiver__Method: ${{ secrets.PIPO_DEMO_SalesOrderReceiver__Method }}
+          APPSETTING_SalesOrderReceiver__ContentType: ${{ secrets.PIPO_DEMO_SalesOrderReceiver__ContentType }}
+        run: |
+          ./.github/scripts/deployment.sh \
+            https://github.com/${{ github.repository }}.git \
+            ${{ github.ref_name }} \
+            ${{ secrets.PIPO_DEMO_AZURE_RG_NAME }} \
+            ${{ secrets.PIPO_DEMO_AZURE_REGION }} \
+            auto \
+            10.0

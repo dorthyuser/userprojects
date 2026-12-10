@@ -1,0 +1,13 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "SalesOrderReceiver__Url": "",
+    "SalesOrderReceiver__TimeoutSeconds": "",
+    "SalesOrderReceiver__User": "",
+    "SalesOrderReceiver__Password": "",
+    "SalesOrderReceiver__Method": "",
+    "SalesOrderReceiver__ContentType": "",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true"
+  }
+}
