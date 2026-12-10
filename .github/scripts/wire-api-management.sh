@@ -26,11 +26,18 @@ WHEN_pi_plain=""
 # SI_CustomerLookup_Out: PI/PO plain HTTP adapter → Logic App (workflow SI_CustomerLookup_Out, trigger manual)
 if [[ -n "${APP_SI_CUSTOMERLOOKUP_OUT:-}" ]]; then
   SITE_ID=$(az logicapp show -g "$RESOURCE_GROUP" -n "$APP_SI_CUSTOMERLOOKUP_OUT" --query id -o tsv | tr -d '\r')
-  CALLBACK=$(az rest --method post --url "https://management.azure.com$SITE_ID/hostruntime/runtime/webhooks/workflow/api/management/workflows/SI_CustomerLookup_Out/triggers/manual/listCallbackUrl?api-version=2018-11-01" -o json)
-  SIG=$(jq -r '.queries.sig // empty' <<< "$CALLBACK")
-  BASE=$(jq -r '.basePath // empty' <<< "$CALLBACK")
+  # A Logic App just deployed takes a while to start its workflows: its trigger address is asked for again
+  CALLBACK=""
+  for TRY in $(seq 1 18); do
+    CALLBACK=$(az rest --method post --url "https://management.azure.com$SITE_ID/hostruntime/runtime/webhooks/workflow/api/management/workflows/SI_CustomerLookup_Out/triggers/manual/listCallbackUrl?api-version=2018-11-01" -o json 2>/dev/null) && break
+    CALLBACK=""
+    sleep 10
+  done
+  SIG=$(jq -r '.queries.sig // empty' <<< "$CALLBACK" 2>/dev/null || true)
+  BASE=$(jq -r '.basePath // empty' <<< "$CALLBACK" 2>/dev/null || true)
   if [[ -z "$SIG" || -z "$BASE" ]]; then
-    echo "::warning::SI_CustomerLookup_Out: the Logic App's trigger address could not be read, so its route is left out"
+    echo "::warning::SI_CustomerLookup_Out: the Logic App's workflow did not answer for 3 minutes (its host status: Logic App → Diagnose and solve problems), so its route is left as it was — run this job again once it runs"
+    KEEP_pi_plain=1
   else
     named_value ai2dev-si-customerlookup-out-sig "$SIG"
     LA_HOST=${BASE#https://}; LA_HOST=${LA_HOST%%/*}

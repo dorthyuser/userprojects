@@ -31,8 +31,21 @@ az group create --name "$RESOURCE_GROUP" --location "$LOCATION" -o none
 az storage account show -g "$RESOURCE_GROUP" -n "$STORAGE" -o none 2>/dev/null \
   || az storage account create -g "$RESOURCE_GROUP" -n "$STORAGE" -l "$LOCATION" --sku Standard_LRS --kind StorageV2 \
        --min-tls-version TLS1_2 --allow-blob-public-access false -o none
+# Logic Apps Standard on a Workflow Standard plan runs on Windows. The Azure CLI makes Linux plans unless told otherwise
+# (2.9x: "--is-linux defaults to true"): a Logic App on a Linux plan gets no Workflows runtime — its host finds no
+# workflow ("0 functions found", "Sequence contains no elements"). An existing Linux plan or app is never deleted here.
 az appservice plan show -g "$RESOURCE_GROUP" -n "$PLAN" -o none 2>/dev/null \
-  || az appservice plan create -g "$RESOURCE_GROUP" -n "$PLAN" -l "$LOCATION" --sku WS1 -o none
+  || az appservice plan create -g "$RESOURCE_GROUP" -n "$PLAN" -l "$LOCATION" --sku WS1 --is-linux false -o none
+PLAN_ID=$(az appservice plan show -g "$RESOURCE_GROUP" -n "$PLAN" --query id -o tsv | tr -d '\r')
+if [[ "$(az resource show --ids "$PLAN_ID" --query properties.reserved -o tsv 2>/dev/null | tr -d '\r')" == "true" ]]; then
+  echo "::error::The plan $PLAN is a Linux plan, and Logic Apps Standard runs on Windows: delete the plan (and a Logic App on it), or set AZURE_LOGICAPP_PLAN to a Windows Workflow Standard plan, then deploy again"
+  exit 1
+fi
+if az logicapp show -g "$RESOURCE_GROUP" -n "$LOGIC_APP" -o none 2>/dev/null \
+   && [[ "$(az logicapp show -g "$RESOURCE_GROUP" -n "$LOGIC_APP" --query kind -o tsv | tr -d '\r')" == *linux* ]]; then
+  echo "::error::The Logic App $LOGIC_APP exists as a Linux app, where the Workflows runtime does not run: delete it (az logicapp delete -g $RESOURCE_GROUP -n $LOGIC_APP) and its Linux plan, then deploy again"
+  exit 1
+fi
 if ! az logicapp show -g "$RESOURCE_GROUP" -n "$LOGIC_APP" -o none 2>/dev/null; then
   echo "Creating the Logic App $LOGIC_APP..."
   az logicapp create -g "$RESOURCE_GROUP" -n "$LOGIC_APP" --plan "$PLAN" --storage-account "$STORAGE" \
