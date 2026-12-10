@@ -1,0 +1,12 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "ErpReceiver__Url": "",
+    "ErpReceiver__SoapAction": "",
+    "ErpReceiver__User": "",
+    "ErpReceiver__Password": "",
+    "ErpReceiver__TimeoutSeconds": "",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true"
+  }
+}

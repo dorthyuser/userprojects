@@ -1,0 +1,34 @@
+{
+  "status": "same",
+  "at": "2026-12-09T11:29:40.865Z",
+  "total": 4,
+  "passed": 4,
+  "failed": 0,
+  "message": "",
+  "cases": [
+    {
+      "id": "SI_CustomerLookup_Out/lookup-blocked",
+      "name": "Customer with a delivery block",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "SI_CustomerLookup_Out/lookup-found",
+      "name": "Customer 42 found",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "SI_CustomerLookup_Out/lookup-spaces",
+      "name": "Names with extra spaces",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "SI_CustomerLookup_Out/receiver-error",
+      "name": "Receiver error",
+      "passed": true,
+      "failures": []
+    }
+  ]
+}

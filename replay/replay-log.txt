@@ -1,0 +1,7 @@
+[2026-12-09T11:28:45.558Z] • Publishing the function (.NET 10, Release)
+[2026-12-09T11:29:30.376Z] • Starting the function in the Azure Functions host
+[2026-12-09T11:29:31.334Z] • Replaying 4 recorded messages
+[2026-12-09T11:29:39.680Z] ✓ Customer with a delivery block
+[2026-12-09T11:29:39.681Z] ✓ Customer 42 found
+[2026-12-09T11:29:39.682Z] ✓ Names with extra spaces
+[2026-12-09T11:29:39.682Z] ✓ Receiver error
