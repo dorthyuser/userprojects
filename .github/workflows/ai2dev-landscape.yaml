@@ -1,0 +1,172 @@
+# The SAP PI/PO landscape "sap-demo-landscape-3" on Azure (AI2Dev): every interface of this branch deployed into one resource
+# group, then API Management. Until the Azure sign-in's secrets are set (README.md: the setup), it stops at the check.
+name: AI2Dev landscape sap-demo-landscape-3
+
+on:
+  push:
+    branches:
+      - 'pipo-sap-demo3'
+  workflow_dispatch:
+
+concurrency:
+  group: ai2dev-landscape-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ready:
+    name: Azure sign-in set?
+    runs-on: ubuntu-latest
+    outputs:
+      ok: ${{ steps.check.outputs.ok }}
+    steps:
+      - name: Check the repository secrets
+        id: check
+        env:
+          PIPO3_AZURE_CLIENT_ID: ${{ secrets.PIPO3_AZURE_CLIENT_ID }}
+          PIPO3_AZURE_TENANT_ID: ${{ secrets.PIPO3_AZURE_TENANT_ID }}
+          PIPO3_AZURE_SUBSCRIPTION_ID: ${{ secrets.PIPO3_AZURE_SUBSCRIPTION_ID }}
+          PIPO3_AZURE_RG_NAME: ${{ secrets.PIPO3_AZURE_RG_NAME }}
+          PIPO3_AZURE_REGION: ${{ secrets.PIPO3_AZURE_REGION }}
+        run: |
+          MISSING=""
+          for NAME in PIPO3_AZURE_CLIENT_ID PIPO3_AZURE_TENANT_ID PIPO3_AZURE_SUBSCRIPTION_ID PIPO3_AZURE_RG_NAME PIPO3_AZURE_REGION; do
+            [ -n "${!NAME}" ] || MISSING="$MISSING $NAME"
+          done
+          if [ -n "$MISSING" ]; then
+            echo "::warning title=Not deployed yet::These repository secrets are not set:$MISSING. The steps are in README.md of this branch: setup/azure-setup.sh in Azure CLI, then its github-secrets.env into the repository's secrets. Then re-run this workflow."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy_si_customerlookup_out:
+    name: SI_CustomerLookup_Out (Logic App)
+    needs: ready
+    if: needs.ready.outputs.ok == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    defaults:
+      run:
+        working-directory: 'SI_CustomerLookup_Out'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      # The local functions are .NET 10 (custom code): the SDK pinned, whatever else the runner has
+      - name: .NET 10 SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Azure Login
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.PIPO3_AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.PIPO3_AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.PIPO3_AZURE_SUBSCRIPTION_ID }}
+
+      - name: Build & Deploy Logic App
+        id: deploy
+        env:
+          # The deploy's settings and the app settings the workflow reads, from repo secrets (added by the migration)
+          PROJECT_SUBDIR: 'SI_CustomerLookup_Out'
+          AZURE_SUBNET_ID: ${{ secrets.PIPO3_SI_CUSTOMERLOOKUP_OUT_AZURE_SUBNET_ID }}
+          AZURE_LOGICAPP_PLAN: ${{ secrets.PIPO3_AZURE_LOGICAPP_PLAN }}
+          APPSETTING_Receiver_Url: ${{ secrets.PIPO3_SI_CUSTOMERLOOKUP_OUT_Receiver_Url }}
+          APPSETTING_Receiver_SoapAction: ${{ secrets.PIPO3_SI_CUSTOMERLOOKUP_OUT_Receiver_SoapAction }}
+          APPSETTING_Receiver_User: ${{ secrets.PIPO3_SI_CUSTOMERLOOKUP_OUT_Receiver_User }}
+          APPSETTING_Receiver_Password: ${{ secrets.PIPO3_SI_CUSTOMERLOOKUP_OUT_Receiver_Password }}
+        run: |
+          bash .github/scripts/deploy-logicapp.sh \
+            "${{ github.repository }}" \
+            "${{ github.ref_name }}" \
+            "${{ secrets.PIPO3_AZURE_RG_NAME }}" \
+            "${{ secrets.PIPO3_AZURE_REGION }}"
+
+  deploy_si_priceupdate_out:
+    name: SI_PriceUpdate_Out (Azure Function)
+    needs: ready
+    if: needs.ready.outputs.ok == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    defaults:
+      run:
+        working-directory: 'SI_PriceUpdate_Out'
+    steps:
+      # 1. Checkout
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      # 2. Azure Login
+      - name: Azure Login
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.PIPO3_AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.PIPO3_AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.PIPO3_AZURE_SUBSCRIPTION_ID }}
+
+      # 3. Install dependencies
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zip
+
+      # 4. Set execute permission
+      - name: Make script executable
+        run: chmod +x .github/scripts/deployment.sh
+
+      # 5. Run your deployment script
+      - name: Build & Deploy Azure Function
+        id: deploy
+        env:
+          # The deploy's settings and the app settings the code reads, from repo secrets (added by the migration)
+          PROJECT_SUBDIR: 'SI_PriceUpdate_Out'
+          AZURE_SUBNET_ID: ${{ secrets.PIPO3_SI_PRICEUPDATE_OUT_AZURE_SUBNET_ID }}
+          AZURE_SERVICEBUS_SKU: ${{ secrets.PIPO3_AZURE_SERVICEBUS_SKU }}
+          AZURE_SERVICEBUS_NAMESPACE: ${{ secrets.PIPO3_AZURE_SERVICEBUS_NAMESPACE }}
+          APPSETTING_ServiceBusConnection: ${{ secrets.PIPO3_SI_PRICEUPDATE_OUT_ServiceBusConnection }}
+          APPSETTING_StoresOptions__Url: ${{ secrets.PIPO3_SI_PRICEUPDATE_OUT_StoresOptions__Url }}
+          APPSETTING_StoresOptions__SoapAction: ${{ secrets.PIPO3_SI_PRICEUPDATE_OUT_StoresOptions__SoapAction }}
+          APPSETTING_StoresOptions__User: ${{ secrets.PIPO3_SI_PRICEUPDATE_OUT_StoresOptions__User }}
+          APPSETTING_StoresOptions__Password: ${{ secrets.PIPO3_SI_PRICEUPDATE_OUT_StoresOptions__Password }}
+          APPSETTING_StoresOptions__TimeoutSeconds: ${{ secrets.PIPO3_SI_PRICEUPDATE_OUT_StoresOptions__TimeoutSeconds }}
+        run: |
+          ./.github/scripts/deployment.sh \
+            https://github.com/${{ github.repository }}.git \
+            ${{ github.ref_name }} \
+            ${{ secrets.PIPO3_AZURE_RG_NAME }} \
+            ${{ secrets.PIPO3_AZURE_REGION }} \
+            auto \
+            10.0
+
+  api-management:
+    name: API Management (PI/PO's addresses)
+    needs: [ready, deploy_si_customerlookup_out, deploy_si_priceupdate_out]
+    if: ${{ !cancelled() && needs.ready.outputs.ok == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Azure Login
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.PIPO3_AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.PIPO3_AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.PIPO3_AZURE_SUBSCRIPTION_ID }}
+
+      - name: Route PI/PO's addresses to the interfaces
+        env:
+          API_MANAGEMENT: ${{ secrets.PIPO3_AZURE_APIM_NAME }}
+          RESOURCE_GROUP: ${{ secrets.PIPO3_AZURE_RG_NAME }}
+          # The interfaces' apps are found by their tags (repository, branch, folder)
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+        run: bash .github/scripts/wire-api-management.sh
