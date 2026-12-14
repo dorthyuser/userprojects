@@ -1,0 +1,34 @@
+{
+  "landscape": "sap-demo-landscape-3",
+  "stacks": {
+    "platform": "ai2dev-platform-sap-demo-landscape-3",
+    "landscape": "ai2dev-sap-demo-landscape-3"
+  },
+  "apis": [
+    {
+      "id": "pi-plain",
+      "path": "/sap/xi/adapter_plain"
+    }
+  ],
+  "interfaces": [
+    {
+      "folder": "SI_CustomerLookup_Out",
+      "interface": "SI_CustomerLookup_Out",
+      "target": "logicApps",
+      "workflow": "SI_CustomerLookup_Out",
+      "api": "pi-plain",
+      "checkTargets": 1
+    },
+    {
+      "folder": "SI_PriceUpdate_Out",
+      "interface": "SI_PriceUpdate_Out",
+      "target": "azureFunctions",
+      "routePrefix": "",
+      "api": "pi-plain",
+      "checkTargets": 1,
+      "queue": "pipo-si_priceupdate_out",
+      "sessions": true,
+      "inOrder": true
+    }
+  ]
+}

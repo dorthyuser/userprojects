@@ -1,0 +1,8 @@
+# Not deployed with the Logic App: the local functions source (lib/custom/ holds what runs), local tools
+Functions/
+.vscode/
+.git/
+.github/
+local.settings.json
+test/
+README.md

@@ -1,0 +1,65 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "manual": {
+        "type": "Request",
+        "kind": "Http",
+        "inputs": {
+          "method": "GET"
+        }
+      }
+    },
+    "actions": {
+      "Check_1": {
+        "type": "Http",
+        "inputs": {
+          "method": "GET",
+          "uri": "@{appsetting('Receiver_Url')}",
+          "authentication": {
+            "type": "Basic",
+            "username": "@{appsetting('Receiver_User')}",
+            "password": "@{appsetting('Receiver_Password')}"
+          },
+          "retryPolicy": {
+            "type": "none"
+          }
+        },
+        "limit": {
+          "timeout": "PT15S"
+        },
+        "operationOptions": "DisableAsyncPattern",
+        "runAfter": {}
+      },
+      "Answer": {
+        "type": "Response",
+        "kind": "Http",
+        "inputs": {
+          "statusCode": 200,
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": [
+            {
+              "name": "Receiver",
+              "host": "@{uriHost(if(empty(appsetting('Receiver_Url')), 'https://not-set', appsetting('Receiver_Url')))}",
+              "status": "@outputs('Check_1')?['statusCode']",
+              "error": "@if(empty(appsetting('Receiver_Url')), 'not set', if(equals(actions('Check_1')?['status'], 'TimedOut'), 'timeout', actions('Check_1')?['error']?['code']))"
+            }
+          ]
+        },
+        "runAfter": {
+          "Check_1": [
+            "Succeeded",
+            "Failed",
+            "TimedOut",
+            "Skipped"
+          ]
+        }
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateless"
+}
