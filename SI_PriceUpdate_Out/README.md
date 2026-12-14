@@ -45,6 +45,6 @@ This interface is part of the landscape on this branch, deployed as infrastructu
 makes its app, and the workflow `.github/workflows/ai2dev-landscape.yaml` deploys its code (its job: **SI_PriceUpdate_Out**), then checks it.
 The setup and the steps: the README at the branch's root.
 
-Its repository secrets: `PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__Url` (StoresOptions__Url), `PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__SoapAction` (StoresOptions__SoapAction), `PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__User` (StoresOptions__User), `PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__TimeoutSeconds` (StoresOptions__TimeoutSeconds); its passwords are in Key
-Vault, the Azure sign-in is the landscape's (`PIPO3B_AZURE_CLIENT_ID`…).
+Its repository variables: `PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__Url` (StoresOptions__Url), `PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__SoapAction` (StoresOptions__SoapAction), `PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__User` (StoresOptions__User), `PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__TimeoutSeconds` (StoresOptions__TimeoutSeconds); its passwords are
+in Key Vault, the Azure sign-in is the landscape's (the secrets `PIPO3B_AZURE_CLIENT_ID`…).
 <!-- deploy-guide:end -->

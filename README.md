@@ -11,18 +11,23 @@ together into one Azure resource group — as **infrastructure as code (Bicep)**
 
 ## Put it on Azure: three steps, once
 
-1. **Azure** — someone with Owner on the subscription, in Azure Cloud Shell (Bash):
+1. **Azure** — someone with Owner on the subscription, in Azure Cloud Shell (Bash). With AI2Dev's **Download setup
+   (zip)** (no GitHub access needed): upload `ai2dev-setup-sap-demo-landscape-3.zip` (Cloud Shell → Manage files → Upload), then
    ```bash
-   git clone -b pipo-sap-demo3-bicep https://github.com/dorthyuser/userprojects.git && cd userprojects
-   # set the values marked ← in setup/platform.bicepparam (Key Vault's name, the network, API Management)
-   bash setup/azure-setup.sh
+   unzip -o ai2dev-setup-sap-demo-landscape-3.zip
+   code ai2dev-setup-sap-demo-landscape-3/setup/platform.bicepparam   # set the values marked ← (Key Vault's name, the network, API Management)
+   bash ai2dev-setup-sap-demo-landscape-3/setup/azure-setup.sh
    ```
+   or from a clone of this branch: `git clone -b pipo-sap-demo3-bicep https://github.com/dorthyuser/userprojects.git && cd userprojects`, set
+   the values in `setup/platform.bicepparam`, `bash setup/azure-setup.sh`.
    It checks the values, makes the **platform** — the deployment stack `ai2dev-platform-sap-demo-landscape-3`, protected from deletion:
    the deploy identity (trusted by this branch only), Key Vault, the network and its one outbound IP, API Management —
-   asks for the receivers' passwords (typed hidden, twice) into Key Vault, and writes `github-secrets.env`.
-2. **GitHub** — the repository's owner or an admin: confirm the addresses in `github-secrets.env`, set every
-   `<replace>`, then `gh secret set -f github-secrets.env -R dorthyuser/userprojects`, and run the workflow again (Actions →
-   AI2Dev landscape → Re-run all jobs). No password goes to GitHub.
+   asks for the receivers' passwords (typed hidden, twice) into Key Vault, and writes `github-secrets.env` and
+   `github-variables.env`.
+2. **GitHub** — the repository's owner or an admin: confirm the addresses in `github-variables.env`, set every
+   `<replace>`, then `gh secret set -f github-secrets.env -R dorthyuser/userprojects` (the Azure sign-in's three IDs) and
+   `gh variable set -f github-variables.env -R dorthyuser/userprojects` (the resource group, the settings), and run the
+   workflow again (Actions → AI2Dev landscape → Re-run all jobs). No password goes to GitHub.
 3. **The connected systems** — [`setup/sap-connection.md`](setup/sap-connection.md): what the SAP team and the other
    systems' teams configure (allow the outbound IP the setup printed), then the test and the cut-over.
 
@@ -69,21 +74,23 @@ No state file: Azure is the state. The platform has its own stack (`ai2dev-platf
 it on purpose only — `az stack group delete -n ai2dev-platform-sap-demo-landscape-3 -g <rg> --action-on-unmanage detachAll` keeps its resources,
 `deleteAll` deletes them (the outbound IP the receivers allow too).
 
-## The repository secrets
+## The repository secrets and variables
 
-This repository holds other projects too, so every secret of this branch starts with `PIPO3B_`; the
-setup writes them all into `github-secrets.env`. Passwords are not among them: they are in Key Vault.
+This repository holds other projects too, so every name of this branch starts with `PIPO3B_`. Secrets
+are only the Azure sign-in's three IDs (`github-secrets.env`); the resource group and the interfaces' settings are
+variables (`github-variables.env`) — nothing secret, and readable to check (Settings → Secrets and variables →
+Actions → Variables). The passwords are in neither: they are in Key Vault.
 
-| Secret | For | What |
-|---|---|---|
-| `PIPO3B_AZURE_CLIENT_ID` | the landscape | the deploy's sign-in (client id) |
-| `PIPO3B_AZURE_TENANT_ID` | the landscape | the deploy's sign-in (tenant id) |
-| `PIPO3B_AZURE_SUBSCRIPTION_ID` | the landscape | the deploy's sign-in (subscription id) |
-| `PIPO3B_AZURE_RG_NAME` | the landscape | the resource group |
-| `PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_Url` | SI_CustomerLookup_Out | app setting `Receiver_Url` |
-| `PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_SoapAction` | SI_CustomerLookup_Out | app setting `Receiver_SoapAction` |
-| `PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_User` | SI_CustomerLookup_Out | app setting `Receiver_User` |
-| `PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__Url` | SI_PriceUpdate_Out | app setting `StoresOptions__Url` |
-| `PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__SoapAction` | SI_PriceUpdate_Out | app setting `StoresOptions__SoapAction` |
-| `PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__User` | SI_PriceUpdate_Out | app setting `StoresOptions__User` |
-| `PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__TimeoutSeconds` | SI_PriceUpdate_Out | app setting `StoresOptions__TimeoutSeconds` |
+| Name | Kind | For | What |
+|---|---|---|---|
+| `PIPO3B_AZURE_CLIENT_ID` | secret | the landscape | the deploy's sign-in (client id) |
+| `PIPO3B_AZURE_TENANT_ID` | secret | the landscape | the deploy's sign-in (tenant id) |
+| `PIPO3B_AZURE_SUBSCRIPTION_ID` | secret | the landscape | the deploy's sign-in (subscription id) |
+| `PIPO3B_AZURE_RG_NAME` | variable | the landscape | the resource group |
+| `PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_Url` | variable | SI_CustomerLookup_Out | app setting `Receiver_Url` |
+| `PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_SoapAction` | variable | SI_CustomerLookup_Out | app setting `Receiver_SoapAction` |
+| `PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_User` | variable | SI_CustomerLookup_Out | app setting `Receiver_User` |
+| `PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__Url` | variable | SI_PriceUpdate_Out | app setting `StoresOptions__Url` |
+| `PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__SoapAction` | variable | SI_PriceUpdate_Out | app setting `StoresOptions__SoapAction` |
+| `PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__User` | variable | SI_PriceUpdate_Out | app setting `StoresOptions__User` |
+| `PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__TimeoutSeconds` | variable | SI_PriceUpdate_Out | app setting `StoresOptions__TimeoutSeconds` |

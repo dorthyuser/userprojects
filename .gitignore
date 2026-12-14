@@ -1,2 +1,3 @@
-# Written by setup/azure-setup.sh: loaded into the repository's secrets, never committed
+# Written by setup/azure-setup.sh: loaded into the repository's secrets and variables, never committed
 github-secrets.env
+github-variables.env

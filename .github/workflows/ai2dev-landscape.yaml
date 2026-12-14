@@ -21,20 +21,20 @@ jobs:
     outputs:
       ok: ${{ steps.check.outputs.ok }}
     steps:
-      - name: Check the repository secrets
+      - name: Check the repository secrets and variables
         id: check
         env:
           PIPO3B_AZURE_CLIENT_ID: ${{ secrets.PIPO3B_AZURE_CLIENT_ID }}
           PIPO3B_AZURE_TENANT_ID: ${{ secrets.PIPO3B_AZURE_TENANT_ID }}
           PIPO3B_AZURE_SUBSCRIPTION_ID: ${{ secrets.PIPO3B_AZURE_SUBSCRIPTION_ID }}
-          PIPO3B_AZURE_RG_NAME: ${{ secrets.PIPO3B_AZURE_RG_NAME }}
+          PIPO3B_AZURE_RG_NAME: ${{ vars.PIPO3B_AZURE_RG_NAME }}
         run: |
           MISSING=""
           for NAME in PIPO3B_AZURE_CLIENT_ID PIPO3B_AZURE_TENANT_ID PIPO3B_AZURE_SUBSCRIPTION_ID PIPO3B_AZURE_RG_NAME; do
             [ -n "${!NAME}" ] || MISSING="$MISSING $NAME"
           done
           if [ -n "$MISSING" ]; then
-            echo "::warning title=Not deployed yet::These repository secrets are not set:$MISSING. The steps are in README.md of this branch: setup/azure-setup.sh in Azure Cloud Shell, then its github-secrets.env into the repository's secrets. Then re-run this workflow."
+            echo "::warning title=Not deployed yet::These repository secrets or variables are not set:$MISSING. The steps are in README.md of this branch: setup/azure-setup.sh in Azure Cloud Shell, then its github-secrets.env into the repository's secrets and github-variables.env into its variables. Then re-run this workflow."
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
@@ -49,19 +49,19 @@ jobs:
       id-token: write
       contents: read
     env:
-      RESOURCE_GROUP: ${{ secrets.PIPO3B_AZURE_RG_NAME }}
+      RESOURCE_GROUP: ${{ vars.PIPO3B_AZURE_RG_NAME }}
       PLATFORM_STACK: ai2dev-platform-sap-demo-landscape-3
       LANDSCAPE_STACK: ai2dev-sap-demo-landscape-3
       REPO: ${{ github.repository }}
       BRANCH: ${{ github.ref_name }}
       # The interfaces' settings (infra/main.bicepparam reads them)
-      PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_Url: ${{ secrets.PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_Url }}
-      PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_SoapAction: ${{ secrets.PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_SoapAction }}
-      PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_User: ${{ secrets.PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_User }}
-      PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__Url: ${{ secrets.PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__Url }}
-      PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__SoapAction: ${{ secrets.PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__SoapAction }}
-      PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__User: ${{ secrets.PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__User }}
-      PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__TimeoutSeconds: ${{ secrets.PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__TimeoutSeconds }}
+      PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_Url: ${{ vars.PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_Url }}
+      PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_SoapAction: ${{ vars.PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_SoapAction }}
+      PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_User: ${{ vars.PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_User }}
+      PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__Url: ${{ vars.PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__Url }}
+      PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__SoapAction: ${{ vars.PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__SoapAction }}
+      PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__User: ${{ vars.PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__User }}
+      PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__TimeoutSeconds: ${{ vars.PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__TimeoutSeconds }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -82,7 +82,7 @@ jobs:
           for NAME in PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_Url PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_SoapAction PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_User PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__Url PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__SoapAction PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__User PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__TimeoutSeconds; do
             [[ "${!NAME:-}" == "<replace>" ]] && LEFT+=" $NAME"
           done
-          [[ -z "$LEFT" ]] || { echo "::error::These repository secrets still say <replace>:$LEFT — set them (github-secrets.env), then run again"; exit 1; }
+          [[ -z "$LEFT" ]] || { echo "::error::These repository variables still say <replace>:$LEFT — set them (github-variables.env), then run again"; exit 1; }
 
       - name: Check the Bicep files
         run: |
@@ -113,7 +113,7 @@ jobs:
       id-token: write
       contents: read
     env:
-      RESOURCE_GROUP: ${{ secrets.PIPO3B_AZURE_RG_NAME }}
+      RESOURCE_GROUP: ${{ vars.PIPO3B_AZURE_RG_NAME }}
       PLATFORM_STACK: ai2dev-platform-sap-demo-landscape-3
       LANDSCAPE_STACK: ai2dev-sap-demo-landscape-3
       REPO: ${{ github.repository }}
@@ -147,7 +147,7 @@ jobs:
       id-token: write
       contents: read
     env:
-      RESOURCE_GROUP: ${{ secrets.PIPO3B_AZURE_RG_NAME }}
+      RESOURCE_GROUP: ${{ vars.PIPO3B_AZURE_RG_NAME }}
       PLATFORM_STACK: ai2dev-platform-sap-demo-landscape-3
       LANDSCAPE_STACK: ai2dev-sap-demo-landscape-3
       REPO: ${{ github.repository }}
@@ -181,7 +181,7 @@ jobs:
       id-token: write
       contents: read
     env:
-      RESOURCE_GROUP: ${{ secrets.PIPO3B_AZURE_RG_NAME }}
+      RESOURCE_GROUP: ${{ vars.PIPO3B_AZURE_RG_NAME }}
       PLATFORM_STACK: ai2dev-platform-sap-demo-landscape-3
       LANDSCAPE_STACK: ai2dev-sap-demo-landscape-3
       REPO: ${{ github.repository }}
@@ -212,7 +212,7 @@ jobs:
       id-token: write
       contents: read
     env:
-      RESOURCE_GROUP: ${{ secrets.PIPO3B_AZURE_RG_NAME }}
+      RESOURCE_GROUP: ${{ vars.PIPO3B_AZURE_RG_NAME }}
       PLATFORM_STACK: ai2dev-platform-sap-demo-landscape-3
       LANDSCAPE_STACK: ai2dev-sap-demo-landscape-3
       REPO: ${{ github.repository }}

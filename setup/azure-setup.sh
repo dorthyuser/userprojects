@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
 # The Azure setup of the SAP PI/PO landscape "sap-demo-landscape-3" — the Bicep deploy (written by AI2Dev). Run it ONCE, before
-# the workflow can deploy, as someone with Owner on the subscription (it creates role assignments), from a clone of the
-# branch — in Azure Cloud Shell (Bash), which has az and jq:
-#   git clone -b pipo-sap-demo3-bicep https://github.com/dorthyuser/userprojects.git && cd userprojects && bash setup/azure-setup.sh
+# the workflow can deploy, as someone with Owner on the subscription (it creates role assignments), in Azure Cloud Shell
+# (Bash), which has az and jq — from AI2Dev's setup download (no GitHub access needed):
+#   upload ai2dev-setup-sap-demo-landscape-3.zip (Cloud Shell → Manage files → Upload), then
+#   unzip -o ai2dev-setup-sap-demo-landscape-3.zip && code ai2dev-setup-sap-demo-landscape-3/setup/platform.bicepparam
+#   bash ai2dev-setup-sap-demo-landscape-3/setup/azure-setup.sh
+# or from a clone of the branch: git clone -b pipo-sap-demo3-bicep https://github.com/dorthyuser/userprojects.git && cd userprojects && bash setup/azure-setup.sh
 # First set the values marked ← in setup/platform.bicepparam: this checks them before anything is made.
 #
 # It makes the platform (setup/platform.bicep) the deployment stack "ai2dev-platform-sap-demo-landscape-3", protected from deletion: the
 # deploy identity GitHub Actions signs in as (OpenID Connect — no password in GitHub), trusted by the branch only; Key
 # Vault; the private network with its one outbound IP; API Management. It asks for the receivers' passwords (typed
-# hidden, twice) into Key Vault, and writes github-secrets.env — the branch's repository secrets. Safe to run again.
+# hidden, twice) into Key Vault, and writes the branch's repository secrets (github-secrets.env: the Azure sign-in's
+# three IDs) and variables (github-variables.env: the resource group, the interfaces' settings). Safe to run again.
 # Environment instead of the questions: SUBSCRIPTION_ID, RESOURCE_GROUP, REGION.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -16,6 +20,7 @@ PLATFORM_STACK='ai2dev-platform-sap-demo-landscape-3'
 OWNER_REPO='dorthyuser/userprojects'
 BRANCH='pipo-sap-demo3-bicep'
 OUT="github-secrets.env"
+VARS="github-variables.env"
 for CMD in az jq; do command -v "$CMD" >/dev/null || { echo "$CMD not found (Azure Cloud Shell has both)"; exit 1; }; done
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
@@ -90,12 +95,36 @@ fi
 echo "3. The platform: the deployment stack $PLATFORM_STACK (a few minutes; API Management up to 30 when new)"
 export AI2DEV_OWNER_OBJECT_ID
 AI2DEV_OWNER_OBJECT_ID=$(az ad signed-in-user show --query id -o tsv 2>/dev/null | tr -d '\r' || true)
-az stack group create -n "$PLATFORM_STACK" -g "$RESOURCE_GROUP" --template-file setup/platform.bicep \
-  --parameters setup/platform.bicepparam --action-on-unmanage detachAll --deny-settings-mode denyDelete \
-  --description "AI2Dev: the platform of the SAP PI/PO landscape sap-demo-landscape-3" --yes -o none
+stack_create() { # $1 deny settings: denyDelete | none
+  az stack group create -n "$PLATFORM_STACK" -g "$RESOURCE_GROUP" --template-file setup/platform.bicep \
+    --parameters setup/platform.bicepparam --action-on-unmanage detachAll --deny-settings-mode "$1" \
+    --description "AI2Dev: the platform of the SAP PI/PO landscape sap-demo-landscape-3" --yes -o none 2> "$WORK/stack.err"
+}
+# Deny-delete needs Azure to register the tenant for it once; when Azure cannot (DeploymentStackTenantRegistrationFailed,
+# seen 14 Dec 2026), the platform is made without it and its outbound IP and Key Vault get a delete lock instead
+LOCKS=""
+if ! stack_create denyDelete; then
+  if grep -q DeploymentStackTenantRegistrationFailed "$WORK/stack.err"; then
+    echo "   Azure could not switch deny-delete on for this tenant now: the platform is made without it, and its outbound"
+    echo "   IP and Key Vault get a delete lock (ai2dev-keep) instead"
+    stack_create none || { cat "$WORK/stack.err"; exit 1; }
+    LOCKS=1
+  else
+    cat "$WORK/stack.err"; exit 1
+  fi
+fi
 az stack group show -g "$RESOURCE_GROUP" -n "$PLATFORM_STACK" --query outputs -o json > "$WORK/outputs.json"
 output() { jq -r --arg k "$1" 'to_entries | map(select((.key | ascii_downcase) == ($k | ascii_downcase))) | (.[0].value.value // "") | tostring' "$WORK/outputs.json"; }
 CLIENT_ID=$(output clientId); TENANT_ID=$(output tenantId); NAT_IP=$(output natIp)
+if [[ -n "$LOCKS" ]]; then
+  lock() { # $1 a resource ID: deleting it needs its lock removed first, on purpose
+    az rest --method put --url "https://management.azure.com$1/providers/Microsoft.Authorization/locks/ai2dev-keep?api-version=2020-05-01" \
+      --body '{"properties":{"level":"CanNotDelete","notes":"AI2Dev: the landscape platform (the address the receivers allow, the passwords)"}}' -o none \
+      && echo "   Delete lock: ${1##*/}"
+  }
+  lock "$(az keyvault show -n "$KEY_VAULT" --query id -o tsv | tr -d '\r')"
+  [[ -n "$NAT_IP" ]] && lock "${EXISTING_IP:-$(az network public-ip show -g "$RESOURCE_GROUP" -n "pip-$NAT" --query id -o tsv | tr -d '\r')}"
+fi
 echo "   Deploy identity $(param identityName) (client $CLIENT_ID), trusted by $OWNER_REPO, branch $BRANCH"
 echo "   Key Vault $KEY_VAULT${NAT_IP:+, outbound IP $NAT_IP}${APIM:+, API Management $(output gatewayUrl)}"
 
@@ -125,17 +154,22 @@ store_password() { # $1 the secret's name, $2 whose password it is
 store_password 'si-customerlookup-out--receiver-password' 'SI_CustomerLookup_Out — the password of user PI_SERVICE on BS_ERP (PI/PO called erp.example.com)'
 store_password 'si-priceupdate-out--storesoptions--password' 'SI_PriceUpdate_Out — the password of user PI_SERVICE on BS_STORES (PI/PO called stores.example.com)'
 
-echo "5. $OUT: the repository secrets of the branch"
+echo "5. The branch's repository secrets ($OUT) and variables ($VARS)"
 umask 077
 cat > "$OUT" <<EOF
-# Repository secrets of the branch $BRANCH in $OWNER_REPO (the AI2Dev setup, Bicep deploy, $(date -u +%Y-%m-%d)).
-# Confirm the addresses, set every <replace>, then — as the repository's owner or an admin —
+# Repository SECRETS of the branch $BRANCH in $OWNER_REPO (the AI2Dev setup, Bicep deploy, $(date -u +%Y-%m-%d)): the
+# Azure sign-in's three IDs (OpenID Connect: no password). As the repository's owner or an admin:
 #   gh secret set -f $OUT -R $OWNER_REPO
-# and run the workflow again (Actions → AI2Dev landscape → Re-run all jobs). No password is here: they are in Key Vault.
-# Azure: the deploy's sign-in (OpenID Connect) and its resource group
 PIPO3B_AZURE_CLIENT_ID=$CLIENT_ID
 PIPO3B_AZURE_TENANT_ID=$TENANT_ID
 PIPO3B_AZURE_SUBSCRIPTION_ID=$SUBSCRIPTION_ID
+EOF
+cat > "$VARS" <<EOF
+# Repository VARIABLES of the branch $BRANCH in $OWNER_REPO (the AI2Dev setup, Bicep deploy, $(date -u +%Y-%m-%d)): the
+# resource group and each interface's settings. Nothing secret: the passwords are in Key Vault. Confirm the
+# addresses, set every <replace>, then:
+#   gh variable set -f $VARS -R $OWNER_REPO
+# and run the workflow again (Actions → AI2Dev landscape → Re-run all jobs).
 PIPO3B_AZURE_RG_NAME=$RESOURCE_GROUP
 
 # SI_CustomerLookup_Out (folder SI_CustomerLookup_Out, Logic App): where and as whom Azure reaches its systems. They start as
@@ -151,11 +185,12 @@ PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__SoapAction=PriceUpdate
 PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__User=PI_SERVICE
 PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__TimeoutSeconds=30
 EOF
-sed -i '/^$/N;/^\n$/D' "$OUT"
+sed -i '/^$/N;/^\n$/D' "$VARS"
 echo
 echo "Done. Next:"
-echo "  - In $OUT: confirm the addresses Azure reaches the systems at (PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_Url, PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__Url), and set the <replace> values ($(grep -c '<replace>' "$OUT" || true) left)"
-echo "  - gh secret set -f $OUT -R $OWNER_REPO, then re-run the workflow of the branch $BRANCH"
+echo "  - In $VARS: confirm the addresses Azure reaches the systems at (PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_Url, PIPO3B_SI_PRICEUPDATE_OUT_StoresOptions__Url), and set the <replace> values ($(grep -v '^#' "$VARS" | grep -c '<replace>' || true) left)"
+echo "  - gh secret set -f $OUT -R $OWNER_REPO   (3 secrets: the Azure sign-in)"
+echo "  - gh variable set -f $VARS -R $OWNER_REPO   (the resource group and the settings), then re-run the workflow of the branch $BRANCH"
 [[ -n "$NAT_IP" ]] && echo "  - The interfaces call out from $NAT_IP: the receivers' firewalls allow this address"
 (( ${#MISSING[@]} )) && printf '  - Still to store (run this again): %s\n' "${MISSING[@]}"
 echo "  - The connected systems: setup/sap-connection.md"

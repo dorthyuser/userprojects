@@ -190,7 +190,7 @@ resource natIp 'Microsoft.Network/publicIPAddresses@2024-05-01' = if (newPublicI
 }
 
 resource nat 'Microsoft.Network/natGateways@2024-05-01' = if (withNat) {
-  name: natGatewayName
+  name: withNat ? natGatewayName : 'none'
   location: location
   tags: tags
   sku: { name: 'Standard' }
@@ -202,7 +202,7 @@ resource nat 'Microsoft.Network/natGateways@2024-05-01' = if (withNat) {
 }
 
 resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = if (withNetwork) {
-  name: vnetName
+  name: withNetwork ? vnetName : 'none'
   location: location
   tags: tags
   properties: {
@@ -223,7 +223,7 @@ resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = if (withNetwork) 
 var withApiManagement = !empty(apiManagementName)
 
 resource newApiManagement 'Microsoft.ApiManagement/service@2024-05-01' = if (withApiManagement && !apiManagementExists) {
-  name: apiManagementName
+  name: withApiManagement ? apiManagementName : 'none'
   location: location
   tags: tags
   sku: {
@@ -237,14 +237,14 @@ resource newApiManagement 'Microsoft.ApiManagement/service@2024-05-01' = if (wit
 }
 
 resource apiManagement 'Microsoft.ApiManagement/service@2024-05-01' existing = if (withApiManagement) {
-  name: apiManagementName
+  name: withApiManagement ? apiManagementName : 'none'
 }
 
-// ── The file interfaces' storage ─────────────────────────────────────────────────────────────────────────────────────
+// ── The file interfaces' storage (an optional resource keeps a well-formed name: Azure checks it even when it is off) ─────────────────────────────────────────────────────────────────────────────────────
 var withStorage = !empty(storageAccountName)
 
 resource newStorage 'Microsoft.Storage/storageAccounts@2023-05-01' = if (withStorage && !storageAccountExists) {
-  name: storageAccountName
+  name: withStorage ? storageAccountName : 'none'
   location: location
   tags: tags
   sku: { name: 'Standard_LRS' }
@@ -256,8 +256,8 @@ resource newStorage 'Microsoft.Storage/storageAccounts@2023-05-01' = if (withSto
   }
 }
 
-resource fileContainers 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01' = [for c in (withStorage ? containers : []): {
-  name: '${storageAccountName}/default/${c}'
+resource fileContainers 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01' = [for c in (withStorage ? containers : []): if (withStorage) {
+  name: '${withStorage ? storageAccountName : 'none'}/default/${c}'
   dependsOn: [ newStorage ]
 }]
 

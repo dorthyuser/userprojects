@@ -51,6 +51,6 @@ This interface is part of the landscape on this branch, deployed as infrastructu
 makes its app, and the workflow `.github/workflows/ai2dev-landscape.yaml` deploys its code (its job: **SI_CustomerLookup_Out**), then checks it.
 The setup and the steps: the README at the branch's root.
 
-Its repository secrets: `PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_Url` (Receiver_Url), `PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_SoapAction` (Receiver_SoapAction), `PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_User` (Receiver_User); its passwords are in Key
-Vault, the Azure sign-in is the landscape's (`PIPO3B_AZURE_CLIENT_ID`…).
+Its repository variables: `PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_Url` (Receiver_Url), `PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_SoapAction` (Receiver_SoapAction), `PIPO3B_SI_CUSTOMERLOOKUP_OUT_Receiver_User` (Receiver_User); its passwords are
+in Key Vault, the Azure sign-in is the landscape's (the secrets `PIPO3B_AZURE_CLIENT_ID`…).
 <!-- deploy-guide:end -->

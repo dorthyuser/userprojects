@@ -21,6 +21,9 @@ trap 'rm -rf "$WORK"' EXIT
 ROWS=()
 FAILED=0
 
+# A key the checks use: hidden in GitHub's log (the runner takes this line); run elsewhere, nothing is printed
+mask() { [[ -n "${GITHUB_ACTIONS:-}" ]] && echo "::add-mask::$1"; return 0; }
+
 row() { # $1 OK | WARN | FAIL, $2 the check, $3 the interface, $4 what was found
   local MARK='✅'
   [[ "$1" == WARN ]] && MARK='⚠️'
@@ -139,7 +142,7 @@ for ITEM in "${ITEMS[@]}"; do
       done
     else
       KEY=$(az functionapp keys list -g "$RESOURCE_GROUP" -n "$APP" --query functionKeys.default -o tsv 2>/dev/null | tr -d '\r')
-      echo "::add-mask::$KEY"
+      mask "$KEY"
       PREFIX=$(jq -r '.routePrefix // "api"' <<< "$ITEM")
       for TRY in $(seq 1 12); do
         ANSWER=$(curl -s --max-time 120 -H "x-functions-key: $KEY" "https://$HOST/${PREFIX:+$PREFIX/}ai2dev/check")
@@ -171,7 +174,7 @@ for ITEM in "${ITEMS[@]}"; do
       row FAIL "6 Queue" "$NAME" "$NAMESPACE/$QUEUE: $Q_STATUS, sessions $SESSIONS (needs $WANT_SESSIONS), duplicate detection $DUPLICATES"
     elif [[ "$(jq -r '.inOrder // false' <<< "$ITEM")" == true ]]; then
       MASTER=$(az functionapp keys list -g "$RESOURCE_GROUP" -n "$APP" --query masterKey -o tsv 2>/dev/null | tr -d '\r')
-      echo "::add-mask::$MASTER"
+      mask "$MASTER"
       PREFIX=$(jq -r '.routePrefix // "api"' <<< "$ITEM")
       STATUS=$(curl -s --max-time 60 -H "x-functions-key: $MASTER" "https://$HOST/${PREFIX:+$PREFIX/}inorder-queue/status")
       IN_ORDER=$(jq -r '(.state // .State // "unknown") | ascii_downcase' <<< "$STATUS" 2>/dev/null || echo unknown)
@@ -193,7 +196,7 @@ if [[ -n "${API_MANAGEMENT:-}" && "$(jq '[.apis // [] | .[]] | length' "$FACTS")
   APIM_ID=$(az apim show -g "$RESOURCE_GROUP" -n "$API_MANAGEMENT" --query id -o tsv 2>/dev/null | tr -d '\r')
   GATEWAY=$(az apim show -g "$RESOURCE_GROUP" -n "$API_MANAGEMENT" --query gatewayUrl -o tsv 2>/dev/null | tr -d '\r')
   KEY=$(az rest --method post --url "$ARM$APIM_ID/subscriptions/ai2dev-pipo-senders/listSecrets?api-version=2022-08-01" --query primaryKey -o tsv 2>/dev/null | tr -d '\r')
-  echo "::add-mask::$KEY"
+  mask "$KEY"
   mapfile -t APIS < <(jq -c '.apis[]' "$FACTS")
   for API in "${APIS[@]}"; do
     ID=$(jq -r .id <<< "$API"); P=$(jq -r .path <<< "$API")
@@ -203,7 +206,10 @@ if [[ -n "${API_MANAGEMENT:-}" && "$(jq '[.apis // [] | .[]] | length' "$FACTS")
       row OK "5 API Mgmt" "$ID" "$GATEWAY$P answers with the senders' key (an unknown interface: no app called)"
     elif [[ "$CODE" == 401 ]]; then row FAIL "5 API Mgmt" "$ID" "the senders' key (subscription ai2dev-pipo-senders) was refused"
     else row FAIL "5 API Mgmt" "$ID" "$GATEWAY$P answered HTTP $CODE: the API or its policy is not wired"; fi
-    POLICY=$(az rest --method get --url "$ARM$APIM_ID/apis/$ID/policies/policy?api-version=2022-08-01&format=rawxml" --query properties.value -o tsv 2>/dev/null)
+    # The policy as raw XML, into a file: not JSON, so az rest only passes it through (on Windows it cannot print it)
+    rm -f "$WORK/policy.xml"
+    az rest --method get --url "$ARM$APIM_ID/apis/$ID/policies/policy?api-version=2022-08-01&format=rawxml" --output-file "$WORK/policy.xml" 2>/dev/null || true
+    POLICY=$(cat "$WORK/policy.xml" 2>/dev/null || true)
     for IFACE in $(jq -r --arg id "$ID" '.interfaces[] | select(.api == $id) | .interface' "$FACTS"); do
       if grep -Eq "(&quot;|\")$IFACE(&quot;|\")" <<< "$POLICY"; then row OK "5 API Mgmt" "$IFACE" "routed ($ID)"
       else row FAIL "5 API Mgmt" "$IFACE" "no route in $ID's policy (the API Management job did not wire it)"; fi
