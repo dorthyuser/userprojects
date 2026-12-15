@@ -1,0 +1,46 @@
+{
+  "status": "same",
+  "at": "2026-12-15T10:21:09.052Z",
+  "total": 4,
+  "passed": 6,
+  "failed": 0,
+  "message": "",
+  "cases": [
+    {
+      "id": "SI_PriceUpdate_Out/price-1",
+      "name": "First price of the article",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "SI_PriceUpdate_Out/price-2",
+      "name": "Second price of the same article (order matters)",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "SI_PriceUpdate_Out/price-3",
+      "name": "Another article",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "SI_PriceUpdate_Out/receiver-down",
+      "name": "The stores system is down (503): the queue holds until it is back",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "duplicate",
+      "name": "A resend with the same message ID (duplicate detection)",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "order",
+      "name": "In order: the receiver refuses the first message once (EOIO)",
+      "passed": true,
+      "failures": []
+    }
+  ]
+}

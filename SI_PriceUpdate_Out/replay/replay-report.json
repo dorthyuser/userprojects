@@ -1,0 +1,167 @@
+{
+  "functionStarted": true,
+  "startedAt": "2026-12-15T10:19:48.2169944+00:00",
+  "finishedAt": "2026-12-15T10:21:02.9576755+00:00",
+  "cases": [
+    {
+      "id": "SI_PriceUpdate_Out/price-1",
+      "name": "First price of the article",
+      "passed": true,
+      "status": 200,
+      "durationMs": 15046,
+      "checks": [
+        {
+          "name": "the sender gets status 200 with an empty body at once (the message is queued)",
+          "passed": true
+        },
+        {
+          "name": "the receiver gets the message",
+          "passed": true
+        },
+        {
+          "name": "the message to the receiver is PI/PO's (after the request mapping steps)",
+          "passed": true,
+          "detail": "same XML"
+        },
+        {
+          "name": "delivered once after the receiver accepted it",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "SI_PriceUpdate_Out/price-2",
+      "name": "Second price of the same article (order matters)",
+      "passed": true,
+      "status": 200,
+      "durationMs": 5371,
+      "checks": [
+        {
+          "name": "the sender gets status 200 with an empty body at once (the message is queued)",
+          "passed": true
+        },
+        {
+          "name": "the receiver gets the message",
+          "passed": true
+        },
+        {
+          "name": "the message to the receiver is PI/PO's (after the request mapping steps)",
+          "passed": true,
+          "detail": "same XML"
+        },
+        {
+          "name": "delivered once after the receiver accepted it",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "SI_PriceUpdate_Out/price-3",
+      "name": "Another article",
+      "passed": true,
+      "status": 200,
+      "durationMs": 5313,
+      "checks": [
+        {
+          "name": "the sender gets status 200 with an empty body at once (the message is queued)",
+          "passed": true
+        },
+        {
+          "name": "the receiver gets the message",
+          "passed": true
+        },
+        {
+          "name": "the message to the receiver is PI/PO's (after the request mapping steps)",
+          "passed": true,
+          "detail": "same XML"
+        },
+        {
+          "name": "delivered once after the receiver accepted it",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "SI_PriceUpdate_Out/receiver-down",
+      "name": "The stores system is down (503): the queue holds until it is back",
+      "passed": true,
+      "status": 200,
+      "durationMs": 7595,
+      "checks": [
+        {
+          "name": "the sender gets status 200 with an empty body at once (the message is queued)",
+          "passed": true
+        },
+        {
+          "name": "the receiver is called — answers it was down, then gets the message again",
+          "passed": true
+        },
+        {
+          "name": "the message to the receiver is PI/PO's (after the request mapping steps)",
+          "passed": true,
+          "detail": "same XML"
+        },
+        {
+          "name": "the message is not lost: the same message comes again",
+          "passed": true,
+          "detail": "same XML"
+        },
+        {
+          "name": "the in-order queue holds it and tries it again (the session keeps it first)",
+          "passed": true,
+          "detail": "after 2 s"
+        },
+        {
+          "name": "delivered once after the receiver accepted it",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "duplicate",
+      "name": "A resend with the same message ID (duplicate detection)",
+      "passed": true,
+      "status": 200,
+      "durationMs": 12420,
+      "checks": [
+        {
+          "name": "the sender gets status 200 with an empty body at once (the message is queued)",
+          "passed": true
+        },
+        {
+          "name": "a resend with the same message ID gets 200 too",
+          "passed": true,
+          "detail": "status 200"
+        },
+        {
+          "name": "…and is not delivered again (the queue drops a repeated ID)",
+          "passed": true,
+          "detail": "1 delivery"
+        }
+      ]
+    },
+    {
+      "id": "order",
+      "name": "In order: the receiver refuses the first message once (EOIO)",
+      "passed": true,
+      "status": 200,
+      "durationMs": 7629,
+      "checks": [
+        {
+          "name": "the sender gets status 200 with an empty body at once (the message is queued)",
+          "passed": true
+        },
+        {
+          "name": "the receiver accepts the 3 messages in the order they were sent",
+          "passed": true,
+          "detail": "accepted: #1 → #2 → #3"
+        },
+        {
+          "name": "the first, refused once, comes again before any later one (no message overtakes it)",
+          "passed": true,
+          "detail": "deliveries: #1 (refused) → #1 → #2 → #3"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,239 @@
+# The SAP PI/PO landscape "sap-demo-landscape" on Azure — the Bicep deploy (AI2Dev): the platform's values, the Bicep files
+# checked and their changes shown (what-if), the landscape as the deployment stack ai2dev-sap-demo-landscape, each interface's
+# code, API Management, then the mandatory checks — the run fails when one fails, and its summary says why. Until the
+# setup is done (README.md), it stops at the first check and deploys nothing.
+name: AI2Dev landscape sap-demo-landscape
+
+on:
+  push:
+    branches:
+      - 'pipo-sap-demo4-bicep'
+  workflow_dispatch:
+
+concurrency:
+  group: ai2dev-landscape-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ready:
+    name: Azure sign-in set?
+    runs-on: ubuntu-latest
+    outputs:
+      ok: ${{ steps.check.outputs.ok }}
+    steps:
+      - name: Check the repository secrets and variables
+        id: check
+        env:
+          PIPO4B_AZURE_CLIENT_ID: ${{ secrets.PIPO4B_AZURE_CLIENT_ID }}
+          PIPO4B_AZURE_TENANT_ID: ${{ secrets.PIPO4B_AZURE_TENANT_ID }}
+          PIPO4B_AZURE_SUBSCRIPTION_ID: ${{ secrets.PIPO4B_AZURE_SUBSCRIPTION_ID }}
+          PIPO4B_AZURE_RG_NAME: ${{ vars.PIPO4B_AZURE_RG_NAME }}
+        run: |
+          MISSING=""
+          for NAME in PIPO4B_AZURE_CLIENT_ID PIPO4B_AZURE_TENANT_ID PIPO4B_AZURE_SUBSCRIPTION_ID PIPO4B_AZURE_RG_NAME; do
+            [ -n "${!NAME}" ] || MISSING="$MISSING $NAME"
+          done
+          if [ -n "$MISSING" ]; then
+            echo "::warning title=Not deployed yet::These repository secrets or variables are not set:$MISSING. The steps are in README.md of this branch: setup/azure-setup.sh in Azure Cloud Shell, then its github-secrets.env into the repository's secrets and github-variables.env into its variables. Then re-run this workflow."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  infrastructure:
+    name: Azure resources (Bicep, deployment stack)
+    needs: ready
+    if: needs.ready.outputs.ok == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      RESOURCE_GROUP: ${{ vars.PIPO4B_AZURE_RG_NAME }}
+      PLATFORM_STACK: ai2dev-platform-sap-demo-landscape
+      LANDSCAPE_STACK: ai2dev-sap-demo-landscape
+      REPO: ${{ github.repository }}
+      BRANCH: ${{ github.ref_name }}
+      # The interfaces' settings (infra/main.bicepparam reads them)
+      PIPO4B_SI_CUSTOMERLOOKUP_OUT_Receiver_Url: ${{ vars.PIPO4B_SI_CUSTOMERLOOKUP_OUT_Receiver_Url }}
+      PIPO4B_SI_CUSTOMERLOOKUP_OUT_Receiver_SoapAction: ${{ vars.PIPO4B_SI_CUSTOMERLOOKUP_OUT_Receiver_SoapAction }}
+      PIPO4B_SI_CUSTOMERLOOKUP_OUT_Receiver_User: ${{ vars.PIPO4B_SI_CUSTOMERLOOKUP_OUT_Receiver_User }}
+      PIPO4B_SI_PRICEUPDATE_OUT_StoresReceiver__Url: ${{ vars.PIPO4B_SI_PRICEUPDATE_OUT_StoresReceiver__Url }}
+      PIPO4B_SI_PRICEUPDATE_OUT_StoresReceiver__SoapAction: ${{ vars.PIPO4B_SI_PRICEUPDATE_OUT_StoresReceiver__SoapAction }}
+      PIPO4B_SI_PRICEUPDATE_OUT_StoresReceiver__User: ${{ vars.PIPO4B_SI_PRICEUPDATE_OUT_StoresReceiver__User }}
+      PIPO4B_SI_PRICEUPDATE_OUT_StoresReceiver__TimeoutSeconds: ${{ vars.PIPO4B_SI_PRICEUPDATE_OUT_StoresReceiver__TimeoutSeconds }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Azure Login
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.PIPO4B_AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.PIPO4B_AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.PIPO4B_AZURE_SUBSCRIPTION_ID }}
+
+      - name: The platform's values (the setup's deployment stack)
+        run: bash .github/scripts/ai2dev-platform-env.sh
+
+      - name: No setting still to set
+        run: |
+          LEFT=""
+          for NAME in PIPO4B_SI_CUSTOMERLOOKUP_OUT_Receiver_Url PIPO4B_SI_CUSTOMERLOOKUP_OUT_Receiver_SoapAction PIPO4B_SI_CUSTOMERLOOKUP_OUT_Receiver_User PIPO4B_SI_PRICEUPDATE_OUT_StoresReceiver__Url PIPO4B_SI_PRICEUPDATE_OUT_StoresReceiver__SoapAction PIPO4B_SI_PRICEUPDATE_OUT_StoresReceiver__User PIPO4B_SI_PRICEUPDATE_OUT_StoresReceiver__TimeoutSeconds; do
+            [[ "${!NAME:-}" == "<replace>" ]] && LEFT+=" $NAME"
+          done
+          [[ -z "$LEFT" ]] || { echo "::error::These repository variables still say <replace>:$LEFT — set them (github-variables.env), then run again"; exit 1; }
+
+      - name: Check the Bicep files
+        run: |
+          az bicep lint --file infra/main.bicep
+          az bicep build-params --file infra/main.bicepparam --stdout > /dev/null
+
+      - name: What the deploy changes (what-if)
+        run: |
+          az deployment group what-if -g "$RESOURCE_GROUP" --template-file infra/main.bicep --parameters infra/main.bicepparam --no-prompt
+          { echo "## What the deploy changes"; echo; echo '```'
+            az deployment group what-if -g "$RESOURCE_GROUP" --template-file infra/main.bicep --parameters infra/main.bicepparam \
+              --no-prompt --result-format ResourceIdOnly 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g'
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Deploy (the deployment stack ai2dev-sap-demo-landscape)
+        run: |
+          # Started without waiting, then shown resource by resource (as Terraform shows it)
+          source .github/scripts/ai2dev-watch-stack.sh
+          OLD=$(stack_deployment "$RESOURCE_GROUP" "$LANDSCAPE_STACK")
+          az stack group create -n "$LANDSCAPE_STACK" -g "$RESOURCE_GROUP" --template-file infra/main.bicep \
+            --parameters infra/main.bicepparam --action-on-unmanage deleteResources --deny-settings-mode none \
+            --description "AI2Dev: the SAP PI/PO landscape sap-demo-landscape" --yes --no-wait -o none
+          STACK_SLOW_NOTE="a new Workflow Standard plan or Function app takes a few minutes" watch_stack "$RESOURCE_GROUP" "$LANDSCAPE_STACK" "$OLD"
+          az stack group show -g "$RESOURCE_GROUP" -n "$LANDSCAPE_STACK" --query "{state: provisioningState, resources: length(resources)}" -o tsv
+
+  deploy_si_customerlookup_out:
+    name: SI_CustomerLookup_Out (Logic App)
+    needs: [ready, infrastructure]
+    if: needs.ready.outputs.ok == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      RESOURCE_GROUP: ${{ vars.PIPO4B_AZURE_RG_NAME }}
+      PLATFORM_STACK: ai2dev-platform-sap-demo-landscape
+      LANDSCAPE_STACK: ai2dev-sap-demo-landscape
+      REPO: ${{ github.repository }}
+      BRANCH: ${{ github.ref_name }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Azure Login
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.PIPO4B_AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.PIPO4B_AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.PIPO4B_AZURE_SUBSCRIPTION_ID }}
+
+      # The code: .NET 10 (the Logic App's local functions too)
+      - name: .NET 10 SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build and deploy the code
+        run: bash .github/scripts/ai2dev-deploy-code.sh logicapp 'SI_CustomerLookup_Out'
+
+  deploy_si_priceupdate_out:
+    name: SI_PriceUpdate_Out (Azure Function)
+    needs: [ready, infrastructure]
+    if: needs.ready.outputs.ok == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      RESOURCE_GROUP: ${{ vars.PIPO4B_AZURE_RG_NAME }}
+      PLATFORM_STACK: ai2dev-platform-sap-demo-landscape
+      LANDSCAPE_STACK: ai2dev-sap-demo-landscape
+      REPO: ${{ github.repository }}
+      BRANCH: ${{ github.ref_name }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Azure Login
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.PIPO4B_AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.PIPO4B_AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.PIPO4B_AZURE_SUBSCRIPTION_ID }}
+
+      # The code: .NET 10 (the Logic App's local functions too)
+      - name: .NET 10 SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build and deploy the code
+        run: bash .github/scripts/ai2dev-deploy-code.sh function 'SI_PriceUpdate_Out' 'src/SIPriceUpdateOutFunction/SIPriceUpdateOutFunction.csproj'
+
+  api-management:
+    name: API Management (PI/PO's addresses)
+    needs: [ready, infrastructure, deploy_si_customerlookup_out, deploy_si_priceupdate_out]
+    if: ${{ !cancelled() && needs.ready.outputs.ok == 'true' && needs.infrastructure.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      RESOURCE_GROUP: ${{ vars.PIPO4B_AZURE_RG_NAME }}
+      PLATFORM_STACK: ai2dev-platform-sap-demo-landscape
+      LANDSCAPE_STACK: ai2dev-sap-demo-landscape
+      REPO: ${{ github.repository }}
+      BRANCH: ${{ github.ref_name }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Azure Login
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.PIPO4B_AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.PIPO4B_AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.PIPO4B_AZURE_SUBSCRIPTION_ID }}
+
+      - name: The platform's values (the setup's deployment stack)
+        run: bash .github/scripts/ai2dev-platform-env.sh
+
+      - name: Route PI/PO's addresses to the interfaces
+        run: bash .github/scripts/wire-api-management.sh
+
+  checks:
+    name: Checks (mandatory)
+    needs: [ready, infrastructure, deploy_si_customerlookup_out, deploy_si_priceupdate_out, api-management]
+    if: ${{ !cancelled() && needs.ready.outputs.ok == 'true' && needs.infrastructure.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      RESOURCE_GROUP: ${{ vars.PIPO4B_AZURE_RG_NAME }}
+      PLATFORM_STACK: ai2dev-platform-sap-demo-landscape
+      LANDSCAPE_STACK: ai2dev-sap-demo-landscape
+      REPO: ${{ github.repository }}
+      BRANCH: ${{ github.ref_name }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Azure Login
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.PIPO4B_AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.PIPO4B_AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.PIPO4B_AZURE_SUBSCRIPTION_ID }}
+
+      - name: The platform's values (the setup's deployment stack)
+        run: bash .github/scripts/ai2dev-platform-env.sh
+
+      - name: The checks — inside Azure, no business data
+        run: bash .github/scripts/ai2dev-checks.sh

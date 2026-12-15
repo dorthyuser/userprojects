@@ -1,0 +1,10 @@
+[2026-12-15T09:59:55.119Z] Replay of Customer lookup from the CRM: 4 recorded PI/PO messages
+[2026-12-15T09:59:55.410Z] • Building the Logic App's local functions (.NET 10: the XSLT runner, the SOAP envelope)
+[2026-12-15T10:01:54.423Z] • Starting the Logic App's storage (Azurite: Logic Apps keeps its runs' state there)
+[2026-12-15T10:01:55.673Z] • Starting the Logic App (Logic Apps Standard runtime in the Azure Functions host)
+[2026-12-15T10:01:57.446Z] • Testing with 4 PI/PO messages
+[2026-12-15T10:02:42.317Z] ✓ Customer with a delivery block
+[2026-12-15T10:02:42.324Z] ✓ Customer 42 found
+[2026-12-15T10:02:42.339Z] ✓ Names with extra spaces
+[2026-12-15T10:02:42.347Z] ✓ Receiver error
+[2026-12-15T10:02:45.987Z] ✓ All 4 messages: the Logic App answers as PI/PO did

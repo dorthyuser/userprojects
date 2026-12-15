@@ -1,0 +1,8 @@
+# Build output of the local functions (the build makes lib/custom/ again)
+Functions/bin/
+Functions/obj/
+lib/custom/
+# Azurite, when the Logic App runs on a developer machine
+__azurite_db*
+__blobstorage__/
+__queuestorage__/

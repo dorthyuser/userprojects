@@ -1,0 +1,114 @@
+{
+  "functionStarted": true,
+  "startedAt": "2026-12-15T10:01:59.9042684+00:00",
+  "finishedAt": "2026-12-15T10:02:40.5226706+00:00",
+  "cases": [
+    {
+      "id": "SI_CustomerLookup_Out/lookup-blocked",
+      "name": "Customer with a delivery block",
+      "passed": true,
+      "status": 200,
+      "durationMs": 7477,
+      "checks": [
+        {
+          "name": "the sender gets status 200",
+          "passed": true
+        },
+        {
+          "name": "the receiver is called once (PI/PO calls it once, no retry)",
+          "passed": true
+        },
+        {
+          "name": "the message to the receiver is PI/PO's (after the request mapping steps)",
+          "passed": true,
+          "detail": "same XML"
+        },
+        {
+          "name": "the answer to the sender is PI/PO's (after the response mapping steps)",
+          "passed": true,
+          "detail": "same XML"
+        }
+      ]
+    },
+    {
+      "id": "SI_CustomerLookup_Out/lookup-found",
+      "name": "Customer 42 found",
+      "passed": true,
+      "status": 200,
+      "durationMs": 276,
+      "checks": [
+        {
+          "name": "the sender gets status 200",
+          "passed": true
+        },
+        {
+          "name": "the receiver is called once (PI/PO calls it once, no retry)",
+          "passed": true
+        },
+        {
+          "name": "the message to the receiver is PI/PO's (after the request mapping steps)",
+          "passed": true,
+          "detail": "same XML"
+        },
+        {
+          "name": "the answer to the sender is PI/PO's (after the response mapping steps)",
+          "passed": true,
+          "detail": "same XML"
+        }
+      ]
+    },
+    {
+      "id": "SI_CustomerLookup_Out/lookup-spaces",
+      "name": "Names with extra spaces",
+      "passed": true,
+      "status": 200,
+      "durationMs": 192,
+      "checks": [
+        {
+          "name": "the sender gets status 200",
+          "passed": true
+        },
+        {
+          "name": "the receiver is called once (PI/PO calls it once, no retry)",
+          "passed": true
+        },
+        {
+          "name": "the message to the receiver is PI/PO's (after the request mapping steps)",
+          "passed": true,
+          "detail": "same XML"
+        },
+        {
+          "name": "the answer to the sender is PI/PO's (after the response mapping steps)",
+          "passed": true,
+          "detail": "same XML"
+        }
+      ]
+    },
+    {
+      "id": "SI_CustomerLookup_Out/receiver-error",
+      "name": "Receiver error",
+      "passed": true,
+      "status": 500,
+      "durationMs": 169,
+      "checks": [
+        {
+          "name": "the sender gets status 500 (the receiver failed)",
+          "passed": true
+        },
+        {
+          "name": "the receiver is called once (PI/PO calls it once, no retry)",
+          "passed": true
+        },
+        {
+          "name": "the message to the receiver is PI/PO's (after the request mapping steps)",
+          "passed": true,
+          "detail": "same XML"
+        },
+        {
+          "name": "nothing of the receiver's error reaches the sender (no fault mapping: PI/PO raises a system error)",
+          "passed": true
+        }
+      ]
+    }
+  ]
+}

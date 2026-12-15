@@ -1,0 +1,13 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "ServiceBusConnection": "",
+    "StoresReceiver__Url": "",
+    "StoresReceiver__SoapAction": "",
+    "StoresReceiver__User": "",
+    "StoresReceiver__Password": "",
+    "StoresReceiver__TimeoutSeconds": "",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true"
+  }
+}
