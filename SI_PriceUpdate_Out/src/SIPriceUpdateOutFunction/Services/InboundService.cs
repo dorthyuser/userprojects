@@ -1,81 +1,51 @@
 using Azure.Messaging.ServiceBus;
 using Microsoft.Extensions.Logging;
-using System.Text.RegularExpressions;
-using System.Xml.Linq;
 
 namespace SIPriceUpdateOutFunction;
 
-public sealed class InboundService(IMessageQueueClient messageQueueClient, ILogger<InboundService> logger) : IInboundService
+public sealed class InboundService(
+    IMessageQueueClient messageQueueClient,
+    ILogger<InboundService> logger) : IInboundService
 {
-    private static readonly Regex MessageIdPattern = new(@"^[A-Za-z0-9._:-]{1,100}$", RegexOptions.Compiled);
-
-    public async Task<InboundResult> HandleAsync(string body, string? contentType, string messageIdHeader, string soapActionHeader, CancellationToken cancellationToken)
+    public async Task<InboundResult> HandleAsync(InboundRequest request, CancellationToken cancellationToken)
     {
-        var isSoap = SoapEnvelopeHelper.IsSoapContentType(contentType) || SoapEnvelopeHelper.IsSoapEnvelope(body);
-
-        string payload;
-        XNamespace? soapNamespace = null;
-
-        try
+        if (!XmlMessageHelper.IsWellFormedXml(request.Body))
         {
-            payload = isSoap
-                ? SoapEnvelopeHelper.ExtractBodyFirstChild(body, out soapNamespace)
-                : XmlMessageHelper.NormalizeXml(body);
-        }
-        catch (InvalidMessageException ex)
-        {
-            logger.LogWarning(ex, "Invalid inbound message.");
-            return isSoap && soapNamespace is not null
-                ? InboundResult.From(500, "text/xml; charset=utf-8", SoapEnvelopeHelper.CreateFault(soapNamespace, "Client", ex.Message))
-                : isSoap
-                    ? InboundResult.From(500, "text/xml; charset=utf-8", SoapEnvelopeHelper.CreateFault(SoapEnvelopeHelper.Soap11Namespace, "Client", ex.Message))
-                    : InboundResult.From(400, "text/plain; charset=utf-8", ex.Message);
-        }
-        catch (Exception ex) when (ex is not InvalidMessageException)
-        {
-            logger.LogError(ex, "Failed to read inbound message.");
-            return isSoap
-                ? InboundResult.From(500, "text/xml; charset=utf-8", SoapEnvelopeHelper.CreateFault(soapNamespace ?? SoapEnvelopeHelper.Soap11Namespace, "Server", "Failed to read message."))
-                : InboundResult.From(500, "text/plain; charset=utf-8", "Failed to read message.");
+            return new InboundResult(400, "text/plain", "Request body must be well-formed XML.");
         }
 
-        var messageId = messageIdHeader;
+        var messageId = request.MessageId;
         if (string.IsNullOrWhiteSpace(messageId))
         {
             messageId = Guid.NewGuid().ToString("N");
-            logger.LogWarning("Missing X-Message-ID header. Generated message ID {MessageId}; duplicate resend detection is not possible for sender retries.", messageId);
+            logger.LogWarning("Request header X-Message-ID is missing; generated message ID {MessageId}. Duplicate resend detection is not possible for this sender call.", messageId);
         }
-        else if (!MessageIdPattern.IsMatch(messageId))
+        else if (!MessageIdValidator.IsValid(messageId))
         {
-            const string invalidMessage = "Invalid X-Message-ID header.";
-            return isSoap
-                ? InboundResult.From(500, "text/xml; charset=utf-8", SoapEnvelopeHelper.CreateFault(soapNamespace ?? SoapEnvelopeHelper.Soap11Namespace, "Client", invalidMessage))
-                : InboundResult.From(400, "text/plain; charset=utf-8", invalidMessage);
+            return new InboundResult(400, "text/plain", "Header X-Message-ID is invalid.");
         }
 
-        var serviceBusMessage = new ServiceBusMessage(BinaryData.FromString(payload))
+        var serviceBusMessage = new ServiceBusMessage(BinaryData.FromString(request.Body))
         {
             MessageId = messageId,
             ContentType = "application/xml",
             SessionId = "PRICES"
         };
 
-        if (!string.IsNullOrWhiteSpace(soapActionHeader))
+        if (!string.IsNullOrWhiteSpace(request.SoapAction))
         {
-            serviceBusMessage.ApplicationProperties["soapAction"] = soapActionHeader;
+            serviceBusMessage.ApplicationProperties["soapAction"] = request.SoapAction;
         }
 
         try
         {
             await messageQueueClient.EnqueueAsync(serviceBusMessage, cancellationToken);
-            return InboundResult.From(200, "text/plain; charset=utf-8", string.Empty);
+            return new InboundResult(200, "text/plain", string.Empty);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to enqueue message {MessageId}.", messageId);
-            return isSoap
-                ? InboundResult.From(500, "text/xml; charset=utf-8", SoapEnvelopeHelper.CreateFault(soapNamespace ?? SoapEnvelopeHelper.Soap11Namespace, "Server", "Failed to queue message."))
-                : InboundResult.From(500, "text/plain; charset=utf-8", "Failed to queue message.");
+            logger.LogError(ex, "Failed to enqueue price update message {MessageId}.", messageId);
+            return new InboundResult(500, "text/plain", "Unexpected error.");
         }
     }
 }

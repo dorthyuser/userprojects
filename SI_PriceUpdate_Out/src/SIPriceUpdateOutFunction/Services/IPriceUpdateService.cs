@@ -1,8 +1,5 @@
-using Azure.Messaging.ServiceBus;
-
 namespace SIPriceUpdateOutFunction;
 
-public interface IPriceUpdateService : IInOrderDelivery
+public interface IPriceUpdateService
 {
-    new Task<InOrderOutcome> DeliverAsync(ServiceBusReceivedMessage message, CancellationToken cancellationToken);
 }

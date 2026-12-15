@@ -8,17 +8,17 @@ public sealed class StoresReceiverOptions
 
     [Required]
     [Url]
-    public string Url { get; init; } = string.Empty;
+    public string Url { get; set; } = string.Empty;
 
     [Required]
-    public string SoapAction { get; init; } = string.Empty;
+    public string SoapAction { get; set; } = string.Empty;
 
     [Required]
-    public string User { get; init; } = string.Empty;
+    public string User { get; set; } = string.Empty;
 
     [Required]
-    public string Password { get; init; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
 
     [Range(1, 300)]
-    public int TimeoutSeconds { get; init; }
+    public int TimeoutSeconds { get; set; }
 }

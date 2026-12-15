@@ -1,42 +1,42 @@
 # SIPriceUpdateOutFunction
 
-Migrates the PI/PO interface `interface:|BS_ERP|SI_PriceUpdate_Out|urn:example:pricing`.
+## Purpose
 
-## Route
+Migrates the SAP PI/PO interface `|BS_ERP|SI_PriceUpdate_Out|urn:example:pricing` to an Azure Functions app.
 
-- `POST /BS_ERP/SI_PriceUpdate_Out`
+- Sender: HTTP sender channel `CC_Price_HTTP_Sender`
+- Route: `POST /BS_ERP/SI_PriceUpdate_Out`
+- QoS: EOIO via Service Bus queue `pipo-si_priceupdate_out` with session `PRICES`
+- Receiver: SOAP receiver channel `CC_Price_SOAP_Receiver`
+- Request mapping: `PriceToStore.xsl`
 
-## Behaviour
+Behavior preserved:
 
-- Accepts XML from the ERP sender.
-- For SOAP senders, unwraps the first child element of the SOAP Body and queues that XML payload.
-- For non-SOAP HTTP senders, queues the request body as-is.
-- Enforces EOIO through Service Bus queue `pipo-si_priceupdate_out` with session `PRICES`.
-- Applies mapping `PriceToStore.xsl` during queued delivery.
-- Sends the mapped XML to the stores SOAP receiver.
-- Returns HTTP 200 with empty body once the message is queued.
+- Accepts plain HTTP XML body as the message.
+- Uses request header `X-Message-ID` when valid; otherwise generates one.
+- Enqueues the original XML message for in-order processing.
+- Returns HTTP 200 with empty body once queued.
+- Processes queued messages one at a time in order and sends mapped XML to the stores SOAP endpoint.
 
 ## App settings
 
-### Required
+### Required runtime setting
 
 - `ServiceBusConnection`
+
+### Receiver settings
+
 - `StoresReceiver__Url`
 - `StoresReceiver__SoapAction`
 - `StoresReceiver__User`
 - `StoresReceiver__Password`
 - `StoresReceiver__TimeoutSeconds`
 
-## Receiver
-
-- URL comes from `StoresReceiver__Url`
-- SOAPAction comes from `StoresReceiver__SoapAction`
-- Basic authentication uses `StoresReceiver__User` and `StoresReceiver__Password`
-- Timeout comes from `StoresReceiver__TimeoutSeconds`
-
 ## Local development
 
-Set all required settings in `src/SIPriceUpdateOutFunction/local.settings.json`.
+Set the values in `src/SIPriceUpdateOutFunction/local.settings.json`.
+
+Secrets must not be stored in source control. In Azure, secret settings should be provided as platform-managed app settings or Key Vault references.
 
 <!-- deploy-guide:start -->
 ## Deploy to Azure

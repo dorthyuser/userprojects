@@ -4,25 +4,21 @@ namespace SIPriceUpdateOutFunction;
 
 public static class XmlMessageHelper
 {
-    public static string NormalizeXml(string xml)
+    public static bool IsWellFormedXml(string xml)
     {
+        if (string.IsNullOrWhiteSpace(xml))
+        {
+            return false;
+        }
+
         try
         {
-            var document = XDocument.Parse(xml);
-            if (document.Root is null)
-            {
-                throw new InvalidMessageException("Request body is not valid XML.");
-            }
-
-            return document.Root.ToString(SaveOptions.DisableFormatting);
+            _ = XDocument.Parse(xml);
+            return true;
         }
-        catch (InvalidMessageException)
+        catch
         {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            throw new InvalidMessageException("Request body is not valid XML.", ex);
+            return false;
         }
     }
 }

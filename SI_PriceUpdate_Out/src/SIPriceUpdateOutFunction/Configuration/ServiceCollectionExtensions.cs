@@ -17,7 +17,7 @@ public static class ServiceCollectionExtensions
         var serviceBusConnection = configuration["ServiceBusConnection"];
         if (string.IsNullOrWhiteSpace(serviceBusConnection))
         {
-            throw new InvalidOperationException("ServiceBusConnection setting is required.");
+            throw new InvalidOperationException("Configuration value ServiceBusConnection is required.");
         }
 
         services.AddSingleton(_ => new ServiceBusClient(serviceBusConnection));
@@ -29,6 +29,8 @@ public static class ServiceCollectionExtensions
             var options = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<StoresReceiverOptions>>().Value;
             client.BaseAddress = new Uri(options.Url);
             client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+            var credentials = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"{options.User}:{options.Password}"));
+            client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Basic", credentials);
         });
 
         services.AddScoped<IInboundService, InboundService>();

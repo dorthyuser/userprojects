@@ -1,11 +1,10 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
-using Microsoft.Extensions.Logging;
 
 namespace SIPriceUpdateOutFunction;
 
-public sealed class PriceUpdateFunctions(IInboundService inboundService, ILogger<PriceUpdateFunctions> logger)
+public sealed class PriceUpdateFunctions(IInboundService inboundService)
 {
     [Function("ReceivePriceUpdate")]
     public async Task<IActionResult> ReceiveAsync(
@@ -14,20 +13,13 @@ public sealed class PriceUpdateFunctions(IInboundService inboundService, ILogger
         using var reader = new StreamReader(req.Body);
         var body = await reader.ReadToEndAsync(req.HttpContext.RequestAborted);
 
-        logger.LogInformation("Received price update request.");
-
-        var result = await inboundService.HandleAsync(
+        var request = new InboundRequest(
             body,
             req.ContentType,
             req.Headers["X-Message-ID"].ToString(),
-            req.Headers["SOAPAction"].ToString(),
-            req.HttpContext.RequestAborted);
+            req.Headers["SOAPAction"].ToString());
 
-        if (result.StatusCode == 204)
-        {
-            return new StatusCodeResult(204);
-        }
-
+        var result = await inboundService.HandleAsync(request, req.HttpContext.RequestAborted);
         return new ContentResult
         {
             StatusCode = result.StatusCode,

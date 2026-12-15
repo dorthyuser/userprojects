@@ -1,17 +1,17 @@
-[2026-12-15T10:16:18.118Z] Replay of Price updates from ERP to the stores, in order: 4 recorded PI/PO messages
-[2026-12-15T10:16:18.288Z] • Publishing the function (.NET 10, Release)
-[2026-12-15T10:17:55.596Z] • Starting a Service Bus (the emulator) with the queue pipo-si_priceupdate_out (sessions: in order)
-[2026-12-15T10:19:41.935Z] • Starting the function in the Azure Functions host
-[2026-12-15T10:19:44.163Z] • Testing with 4 PI/PO messages
-[2026-12-15T10:21:05.816Z] ✓ First price of the article
-[2026-12-15T10:21:05.821Z] ✓ Second price of the same article (order matters)
-[2026-12-15T10:21:05.838Z] ✓ Another article
-[2026-12-15T10:21:05.853Z] ✓ The stores system is down (503): the queue holds until it is back
-[2026-12-15T10:21:05.866Z]    · the in-order queue holds it and tries it again (the session keeps it first) — after 2 s
-[2026-12-15T10:21:05.872Z] ✓ A resend with the same message ID (duplicate detection)
-[2026-12-15T10:21:05.880Z]    · a resend with the same message ID gets 200 too — status 200
-[2026-12-15T10:21:05.886Z]    · …and is not delivered again (the queue drops a repeated ID) — 1 delivery
-[2026-12-15T10:21:05.890Z] ✓ In order: the receiver refuses the first message once (EOIO)
-[2026-12-15T10:21:05.897Z]    · the receiver accepts the 3 messages in the order they were sent — accepted: #1 → #2 → #3
-[2026-12-15T10:21:05.902Z]    · the first, refused once, comes again before any later one (no message overtakes it) — deliveries: #1 (refused) → #1 → #2 → #3
-[2026-12-15T10:21:09.056Z] ✓ All 4 messages: the function answers as PI/PO did
+[2026-12-15T11:24:58.612Z] Test of Price updates from ERP to the stores, in order with 4 PI/PO messages
+[2026-12-15T11:24:58.745Z] • Publishing the function (.NET 10, Release)
+[2026-12-15T11:25:47.482Z] • Starting a Service Bus (the emulator) with the queue pipo-si_priceupdate_out (sessions: in order)
+[2026-12-15T11:26:45.117Z] • Starting the function in the Azure Functions host
+[2026-12-15T11:26:46.205Z] • Testing with 4 PI/PO messages
+[2026-12-15T11:27:46.022Z] ✓ First price of the article
+[2026-12-15T11:27:46.031Z] ✓ Second price of the same article (order matters)
+[2026-12-15T11:27:46.037Z] ✓ Another article
+[2026-12-15T11:27:46.043Z] ✓ The stores system is down (503): the queue holds until it is back
+[2026-12-15T11:27:46.050Z]    · the in-order queue holds it and tries it again (the session keeps it first) — after 2 s
+[2026-12-15T11:27:46.054Z] ✓ A resend with the same message ID (duplicate detection)
+[2026-12-15T11:27:46.061Z]    · a resend with the same message ID gets 200 too — status 200
+[2026-12-15T11:27:46.067Z]    · …and is not delivered again (the queue drops a repeated ID) — 1 delivery
+[2026-12-15T11:27:46.070Z] ✓ In order: the receiver refuses the first message once (EOIO)
+[2026-12-15T11:27:46.079Z]    · the receiver accepts the 3 messages in the order they were sent — accepted: #1 → #2 → #3
+[2026-12-15T11:27:46.084Z]    · the first, refused once, comes again before any later one (no message overtakes it) — deliveries: #1 (refused) → #1 → #2 → #3
+[2026-12-15T11:27:48.154Z] ✓ All 4 messages: the function answers as PI/PO did

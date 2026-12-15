@@ -1,14 +1,14 @@
 {
   "functionStarted": true,
-  "startedAt": "2026-12-15T10:19:48.2169944+00:00",
-  "finishedAt": "2026-12-15T10:21:02.9576755+00:00",
+  "startedAt": "2026-12-15T11:26:47.8166142+00:00",
+  "finishedAt": "2026-12-15T11:27:45.5207311+00:00",
   "cases": [
     {
       "id": "SI_PriceUpdate_Out/price-1",
       "name": "First price of the article",
       "passed": true,
       "status": 200,
-      "durationMs": 15046,
+      "durationMs": 8458,
       "checks": [
         {
           "name": "the sender gets status 200 with an empty body at once (the message is queued)",
@@ -34,7 +34,7 @@
       "name": "Second price of the same article (order matters)",
       "passed": true,
       "status": 200,
-      "durationMs": 5371,
+      "durationMs": 5303,
       "checks": [
         {
           "name": "the sender gets status 200 with an empty body at once (the message is queued)",
@@ -60,7 +60,7 @@
       "name": "Another article",
       "passed": true,
       "status": 200,
-      "durationMs": 5313,
+      "durationMs": 5284,
       "checks": [
         {
           "name": "the sender gets status 200 with an empty body at once (the message is queued)",
@@ -86,7 +86,7 @@
       "name": "The stores system is down (503): the queue holds until it is back",
       "passed": true,
       "status": 200,
-      "durationMs": 7595,
+      "durationMs": 7317,
       "checks": [
         {
           "name": "the sender gets status 200 with an empty body at once (the message is queued)",
@@ -122,7 +122,7 @@
       "name": "A resend with the same message ID (duplicate detection)",
       "passed": true,
       "status": 200,
-      "durationMs": 12420,
+      "durationMs": 12382,
       "checks": [
         {
           "name": "the sender gets status 200 with an empty body at once (the message is queued)",
@@ -145,7 +145,7 @@
       "name": "In order: the receiver refuses the first message once (EOIO)",
       "passed": true,
       "status": 200,
-      "durationMs": 7629,
+      "durationMs": 7411,
       "checks": [
         {
           "name": "the sender gets status 200 with an empty body at once (the message is queued)",

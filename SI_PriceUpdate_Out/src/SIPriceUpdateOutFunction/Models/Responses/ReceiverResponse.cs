@@ -1,3 +1,17 @@
 namespace SIPriceUpdateOutFunction;
 
-public sealed record ReceiverResponse(int StatusCode, string ContentType, string Body);
+public sealed class ReceiverResponse
+{
+    public ReceiverResponse(int statusCode, string contentType, string body)
+    {
+        StatusCode = statusCode;
+        ContentType = contentType;
+        Body = body;
+    }
+
+    public int StatusCode { get; }
+
+    public string ContentType { get; }
+
+    public string Body { get; }
+}

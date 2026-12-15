@@ -10,7 +10,17 @@ public static class ErrorResults
         {
             StatusCode = 500,
             Content = "Unexpected error.",
-            ContentType = "text/plain; charset=utf-8"
+            ContentType = "text/plain"
+        };
+    }
+
+    public static IActionResult InvalidRequest(string message)
+    {
+        return new ContentResult
+        {
+            StatusCode = 400,
+            Content = message,
+            ContentType = "text/plain"
         };
     }
 }
