@@ -1,0 +1,15 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "APP_KIND": "workflowapp",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet",
+    "FUNCTIONS_INPROC_NET8_ENABLED": "1",
+    "LOGIC_APPS_CUSTOMCODE_DOTNETVERSION": "net10.0",
+    "AzureWebJobsFeatureFlags": "EnableMultiLanguageWorker",
+    "Receiver_Url": "",
+    "Receiver_SoapAction": "",
+    "Receiver_User": "",
+    "Receiver_Password": ""
+  }
+}

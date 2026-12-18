@@ -1,0 +1,18 @@
+{
+  "ReceiverUrl": {
+    "type": "String",
+    "value": "@appsetting('Receiver_Url')"
+  },
+  "ReceiverSoapAction": {
+    "type": "String",
+    "value": "@appsetting('Receiver_SoapAction')"
+  },
+  "ReceiverUser": {
+    "type": "String",
+    "value": "@appsetting('Receiver_User')"
+  },
+  "ReceiverPassword": {
+    "type": "String",
+    "value": "@appsetting('Receiver_Password')"
+  }
+}

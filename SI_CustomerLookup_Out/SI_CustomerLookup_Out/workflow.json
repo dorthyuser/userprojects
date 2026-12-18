@@ -1,0 +1,142 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "manual": {
+        "type": "Request",
+        "kind": "Http",
+        "inputs": {
+          "method": "POST"
+        }
+      }
+    },
+    "actions": {
+      "Process_the_message": {
+        "type": "Scope",
+        "actions": {
+          "Map_the_request": {
+            "type": "InvokeFunction",
+            "inputs": {
+              "functionName": "MapXml",
+              "parameters": {
+                "message": "@{triggerBody()}",
+                "mapping": "CustomerLookupToCustomerRead.xsl",
+                "parameters": "{}"
+              }
+            },
+            "runAfter": {}
+          },
+          "Write_the_SOAP_envelope": {
+            "type": "InvokeFunction",
+            "inputs": {
+              "functionName": "SoapEnvelope",
+              "parameters": {
+                "payload": "@{body('Map_the_request')}"
+              }
+            },
+            "runAfter": {
+              "Map_the_request": [
+                "Succeeded"
+              ]
+            }
+          },
+          "Call_the_receiver": {
+            "type": "Http",
+            "inputs": {
+              "method": "POST",
+              "uri": "@parameters('ReceiverUrl')",
+              "headers": {
+                "Content-Type": "text/xml; charset=utf-8",
+                "SOAPAction": "\"@{parameters('ReceiverSoapAction')}\""
+              },
+              "body": "@{body('Write_the_SOAP_envelope')}",
+              "retryPolicy": {
+                "type": "none"
+              },
+              "authentication": {
+                "type": "Basic",
+                "username": "@parameters('ReceiverUser')",
+                "password": "@parameters('ReceiverPassword')"
+              }
+            },
+            "limit": {
+              "timeout": "PT30S"
+            },
+            "runAfter": {
+              "Write_the_SOAP_envelope": [
+                "Succeeded"
+              ]
+            }
+          },
+          "Read_the_SOAP_answer": {
+            "type": "InvokeFunction",
+            "inputs": {
+              "functionName": "SoapBody",
+              "parameters": {
+                "message": "@{body('Call_the_receiver')}"
+              }
+            },
+            "runAfter": {
+              "Call_the_receiver": [
+                "Succeeded"
+              ]
+            }
+          },
+          "Map_the_response": {
+            "type": "InvokeFunction",
+            "inputs": {
+              "functionName": "MapXml",
+              "parameters": {
+                "message": "@{body('Read_the_SOAP_answer')}",
+                "mapping": "CustomerReadToLookupResult.xsl",
+                "parameters": "{}"
+              }
+            },
+            "runAfter": {
+              "Read_the_SOAP_answer": [
+                "Succeeded"
+              ]
+            }
+          }
+        },
+        "runAfter": {}
+      },
+      "Answer_the_sender": {
+        "type": "Response",
+        "kind": "Http",
+        "inputs": {
+          "statusCode": 200,
+          "headers": {
+            "Content-Type": "application/xml; charset=utf-8"
+          },
+          "body": "@body('Map_the_response')"
+        },
+        "runAfter": {
+          "Process_the_message": [
+            "Succeeded"
+          ]
+        }
+      },
+      "Answer_the_error": {
+        "type": "Response",
+        "kind": "Http",
+        "inputs": {
+          "statusCode": 500,
+          "headers": {
+            "Content-Type": "text/plain; charset=utf-8"
+          },
+          "body": "The message could not be processed"
+        },
+        "runAfter": {
+          "Process_the_message": [
+            "Failed",
+            "TimedOut"
+          ]
+        }
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateless"
+}
