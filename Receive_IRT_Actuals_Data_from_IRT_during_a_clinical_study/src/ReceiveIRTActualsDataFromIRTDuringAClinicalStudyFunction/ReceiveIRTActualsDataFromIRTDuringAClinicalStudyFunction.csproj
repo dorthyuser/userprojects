@@ -1,0 +1,24 @@
+<Project Sdk="Azure.Functions.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- The SDK sets it too; the deploy script reads it from here -->
+    <AzureFunctionsVersion>v4</AzureFunctionsVersion>
+    <AssemblyName>ReceiveIRTActualsDataFromIRTDuringAClinicalStudyFunction</AssemblyName>
+    <RootNamespace>ReceiveIRTActualsDataFromIRTDuringAClinicalStudyFunction</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.Azure.Functions.Worker" Version="2.52.0" />
+    <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Http.AspNetCore" Version="2.1.1" />
+    <PackageReference Include="Azure.Data.Tables" Version="12.11.0" />
+    <PackageReference Include="Azure.Storage.Blobs" Version="12.26.0" />
+    <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Timer" Version="4.3.1" />
+    <PackageReference Include="SaxonCS-HE" Version="13.1.0" />
+    <PackageReference Include="Microsoft.Azure.Functions.Worker.OpenTelemetry" Version="1.2.0" />
+    <PackageReference Include="Azure.Monitor.OpenTelemetry.Exporter" Version="1.10.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The SDK makes every *.json a content file: the package lock file is no part of the app -->
+    <Content Update="packages.lock.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+</Project>

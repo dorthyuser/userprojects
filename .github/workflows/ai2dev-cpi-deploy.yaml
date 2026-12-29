@@ -1,0 +1,244 @@
+# The migrated SAP CPI flows of this branch on Azure (written by AI2Dev at every commit; DEPLOY.md: the GitHub secrets it
+# reads). On every push: the Azure resources, then each flow in a job of its own, built and deployed only when it
+# changed, then the checks. Until the Azure sign-in is in the GitHub secrets it deploys nothing.
+name: 'Deploy SAP CPI flows to Azure (Clinical_Supply_IRT)'
+
+on:
+  push:
+    branches:
+      - 'cpi-clinical'
+  workflow_dispatch:
+    inputs:
+      all:
+        description: Deploy the unchanged flows too
+        type: boolean
+        default: false
+
+concurrency:
+  group: ai2dev-cpi-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  RESOURCE_GROUP: ${{ secrets.AZURE_RG_NAME || vars.AZURE_RG_NAME }}
+  DEPLOYMENT: ai2dev-cpi-clinical-supply-irt
+  REPO: ${{ github.repository }}
+  BRANCH: ${{ github.ref_name }}
+
+jobs:
+  azure:
+    name: Azure resources
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.signin.outputs.ready }}
+    steps:
+      - name: Is the Azure sign-in set?
+        id: signin
+        env:
+          SIGN_IN: ${{ secrets.AZURE_CREDENTIALS != '' || (secrets.AZURE_CLIENT_ID != '' && secrets.AZURE_CLIENT_SECRET != '' && secrets.AZURE_TENANT_ID != '' && secrets.AZURE_SUBSCRIPTION_ID != '') }}
+        run: |
+          MISSING=""
+          [ "$SIGN_IN" = true ] || MISSING="$MISSING AZURE_CREDENTIALS"
+          [ -n "$RESOURCE_GROUP" ] || MISSING="$MISSING AZURE_RG_NAME"
+          if [ -n "$MISSING" ]; then
+            echo "::warning title=Not deployed yet::Set these repository secrets, then run this workflow again:$MISSING (DEPLOY.md says how)"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out the branch
+        if: steps.signin.outputs.ready == 'true'
+        uses: actions/checkout@v5
+
+      - name: Sign in to Azure
+        if: steps.signin.outputs.ready == 'true'
+        uses: azure/login@v3
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS || format('{{"clientId":"{0}","clientSecret":"{1}","tenantId":"{2}","subscriptionId":"{3}"}}', secrets.AZURE_CLIENT_ID, secrets.AZURE_CLIENT_SECRET, secrets.AZURE_TENANT_ID, secrets.AZURE_SUBSCRIPTION_ID) }}
+
+      - name: Create or update the Azure resources
+        if: steps.signin.outputs.ready == 'true'
+        env:
+          REGION: ${{ secrets.AZURE_REGION || vars.AZURE_REGION }}
+          FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__TokenUrl: ${{ vars.FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__TokenUrl || secrets.FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__TokenUrl }}
+          FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__ClientId: ${{ vars.FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__ClientId || secrets.FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__ClientId }}
+          FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__ClientSecret: ${{ secrets.FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__ClientSecret }}
+          FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__Scope: ${{ vars.FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__Scope || secrets.FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__Scope }}
+          FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__CredentialsInHeader: ${{ vars.FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__CredentialsInHeader || secrets.FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__CredentialsInHeader }}
+          FETCH_STUDY_INFORMATION_DATA_FlowParameters__ODataEndpoint: ${{ vars.FETCH_STUDY_INFORMATION_DATA_FlowParameters__ODataEndpoint || secrets.FETCH_STUDY_INFORMATION_DATA_FlowParameters__ODataEndpoint }}
+          FETCH_STUDY_INFORMATION_DATA_FlowParameters__DatastoreName: ${{ vars.FETCH_STUDY_INFORMATION_DATA_FlowParameters__DatastoreName || secrets.FETCH_STUDY_INFORMATION_DATA_FlowParameters__DatastoreName }}
+          FETCH_STUDY_INFORMATION_DATA_FlowParameters__CredentialName: ${{ vars.FETCH_STUDY_INFORMATION_DATA_FlowParameters__CredentialName || secrets.FETCH_STUDY_INFORMATION_DATA_FlowParameters__CredentialName }}
+          FETCH_STUDY_INFORMATION_DATA_FlowParameters__CredentialNameMaterial: ${{ vars.FETCH_STUDY_INFORMATION_DATA_FlowParameters__CredentialNameMaterial || secrets.FETCH_STUDY_INFORMATION_DATA_FlowParameters__CredentialNameMaterial }}
+          FETCH_STUDY_INFORMATION_DATA_FlowParameters__ApiResourcePath: ${{ vars.FETCH_STUDY_INFORMATION_DATA_FlowParameters__ApiResourcePath || secrets.FETCH_STUDY_INFORMATION_DATA_FlowParameters__ApiResourcePath }}
+          FETCH_STUDY_INFORMATION_DATA_FlowParameters__UserRole: ${{ vars.FETCH_STUDY_INFORMATION_DATA_FlowParameters__UserRole || secrets.FETCH_STUDY_INFORMATION_DATA_FlowParameters__UserRole }}
+          FETCH_STUDY_INFORMATION_DATA_FlowParameters__HttpEndpoint: ${{ vars.FETCH_STUDY_INFORMATION_DATA_FlowParameters__HttpEndpoint || secrets.FETCH_STUDY_INFORMATION_DATA_FlowParameters__HttpEndpoint }}
+          RECEIVE_IRT_ACTUALS_DATA_FROM_FlowParameters__CloudIrtaActualEndpoint: ${{ vars.RECEIVE_IRT_ACTUALS_DATA_FROM_FlowParameters__CloudIrtaActualEndpoint || secrets.RECEIVE_IRT_ACTUALS_DATA_FROM_FlowParameters__CloudIrtaActualEndpoint }}
+          RECEIVE_IRT_ACTUALS_DATA_FROM_FlowParameters__DataStoreName: ${{ vars.RECEIVE_IRT_ACTUALS_DATA_FROM_FlowParameters__DataStoreName || secrets.RECEIVE_IRT_ACTUALS_DATA_FROM_FlowParameters__DataStoreName }}
+          RECEIVE_IRT_ACTUALS_DATA_FROM_FlowParameters__HttpEndpoint: ${{ vars.RECEIVE_IRT_ACTUALS_DATA_FROM_FlowParameters__HttpEndpoint || secrets.RECEIVE_IRT_ACTUALS_DATA_FROM_FlowParameters__HttpEndpoint }}
+          RECEIVE_IRT_ACTUALS_DATA_FROM_FlowParameters__CredentialName: ${{ vars.RECEIVE_IRT_ACTUALS_DATA_FROM_FlowParameters__CredentialName || secrets.RECEIVE_IRT_ACTUALS_DATA_FROM_FlowParameters__CredentialName }}
+          RECEIVE_IRT_ACTUALS_DATA_FROM_FlowParameters__UserRole: ${{ vars.RECEIVE_IRT_ACTUALS_DATA_FROM_FlowParameters__UserRole || secrets.RECEIVE_IRT_ACTUALS_DATA_FROM_FlowParameters__UserRole }}
+          RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__TokenUrl: ${{ vars.RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__TokenUrl || secrets.RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__TokenUrl }}
+          RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__ClientId: ${{ vars.RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__ClientId || secrets.RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__ClientId }}
+          RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__ClientSecret: ${{ secrets.RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__ClientSecret }}
+          RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__Scope: ${{ vars.RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__Scope || secrets.RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__Scope }}
+          RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__CredentialsInHeader: ${{ vars.RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__CredentialsInHeader || secrets.RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__CredentialsInHeader }}
+          RECEIVE_IRT_MASTER_DATA_FROM_IRT_FlowParameters__DataStoreName: ${{ vars.RECEIVE_IRT_MASTER_DATA_FROM_IRT_FlowParameters__DataStoreName || secrets.RECEIVE_IRT_MASTER_DATA_FROM_IRT_FlowParameters__DataStoreName }}
+          RECEIVE_IRT_MASTER_DATA_FROM_IRT_FlowParameters__ODataEndpoint: ${{ vars.RECEIVE_IRT_MASTER_DATA_FROM_IRT_FlowParameters__ODataEndpoint || secrets.RECEIVE_IRT_MASTER_DATA_FROM_IRT_FlowParameters__ODataEndpoint }}
+          RECEIVE_IRT_MASTER_DATA_FROM_IRT_FlowParameters__HttpEndpoint: ${{ vars.RECEIVE_IRT_MASTER_DATA_FROM_IRT_FlowParameters__HttpEndpoint || secrets.RECEIVE_IRT_MASTER_DATA_FROM_IRT_FlowParameters__HttpEndpoint }}
+          RECEIVE_IRT_MASTER_DATA_FROM_IRT_FlowParameters__CredentialName: ${{ vars.RECEIVE_IRT_MASTER_DATA_FROM_IRT_FlowParameters__CredentialName || secrets.RECEIVE_IRT_MASTER_DATA_FROM_IRT_FlowParameters__CredentialName }}
+          RECEIVE_IRT_MASTER_DATA_FROM_IRT_FlowParameters__UserRole: ${{ vars.RECEIVE_IRT_MASTER_DATA_FROM_IRT_FlowParameters__UserRole || secrets.RECEIVE_IRT_MASTER_DATA_FROM_IRT_FlowParameters__UserRole }}
+          RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__TokenUrl: ${{ vars.RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__TokenUrl || secrets.RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__TokenUrl }}
+          RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__ClientId: ${{ vars.RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__ClientId || secrets.RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__ClientId }}
+          RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__ClientSecret: ${{ secrets.RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__ClientSecret }}
+          RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__Scope: ${{ vars.RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__Scope || secrets.RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__Scope }}
+          RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__CredentialsInHeader: ${{ vars.RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__CredentialsInHeader || secrets.RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__CredentialsInHeader }}
+        run: |
+          AI2DEV_LOCATION=$(az group show -n "$RESOURCE_GROUP" --query location -o tsv 2>/dev/null || true)
+          if [ -z "$AI2DEV_LOCATION" ]; then
+            [ -n "$REGION" ] || { echo "::error::The resource group is not there: set the secret AZURE_REGION (such as centralindia) and it is created, or create it"; exit 1; }
+            az group create -n "$RESOURCE_GROUP" -l "$REGION" -o none
+          fi
+          export AI2DEV_LOCATION="${REGION:-$AI2DEV_LOCATION}"
+          # Azure's services this deploy uses, switched on for the subscription (once; needs the right to do so)
+          for SERVICE in Microsoft.Web Microsoft.App Microsoft.Storage Microsoft.Insights Microsoft.OperationalInsights; do
+            [ "$(az provider show -n "$SERVICE" --query registrationState -o tsv 2>/dev/null)" = Registered ] \
+              || az provider register -n "$SERVICE" --wait -o none || echo "::warning::$SERVICE could not be registered: an Owner registers it once"
+          done
+          az deployment group create -g "$RESOURCE_GROUP" -n "$DEPLOYMENT" --template-file infra/main.bicep --parameters infra/main.bicepparam -o none
+          az deployment group show -g "$RESOURCE_GROUP" -n "$DEPLOYMENT" --query "properties.outputs.apps.value[].{flow: folder, app: name}" -o table
+
+  deploy_fetch_study_information_data:
+    name: 'Fetch study information data from Clinical study API'
+    needs: azure
+    if: needs.azure.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      deployed: ${{ steps.code.outputs.deployed }}
+    steps:
+      - name: Check out the branch
+        uses: actions/checkout@v5
+
+      - name: Its secrets and values are set
+        env:
+          FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__TokenUrl: ${{ (vars.FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__TokenUrl || secrets.FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__TokenUrl) != '' }}
+          FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__ClientId: ${{ (vars.FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__ClientId || secrets.FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__ClientId) != '' }}
+          FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__ClientSecret: ${{ (secrets.FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__ClientSecret) != '' }}
+          FETCH_STUDY_INFORMATION_DATA_FlowParameters__ODataEndpoint: ${{ (vars.FETCH_STUDY_INFORMATION_DATA_FlowParameters__ODataEndpoint || secrets.FETCH_STUDY_INFORMATION_DATA_FlowParameters__ODataEndpoint) != '' }}
+          FETCH_STUDY_INFORMATION_DATA_FlowParameters__CredentialNameMaterial: ${{ (vars.FETCH_STUDY_INFORMATION_DATA_FlowParameters__CredentialNameMaterial || secrets.FETCH_STUDY_INFORMATION_DATA_FlowParameters__CredentialNameMaterial) != '' }}
+          FETCH_STUDY_INFORMATION_DATA_FlowParameters__ApiResourcePath: ${{ (vars.FETCH_STUDY_INFORMATION_DATA_FlowParameters__ApiResourcePath || secrets.FETCH_STUDY_INFORMATION_DATA_FlowParameters__ApiResourcePath) != '' }}
+        run: |
+          MISSING=""
+          for NAME in FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__TokenUrl FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__ClientId FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__ClientSecret FETCH_STUDY_INFORMATION_DATA_FlowParameters__ODataEndpoint FETCH_STUDY_INFORMATION_DATA_FlowParameters__CredentialNameMaterial FETCH_STUDY_INFORMATION_DATA_FlowParameters__ApiResourcePath; do [ "${!NAME}" = true ] || MISSING="$MISSING $NAME"; done
+          [ -z "$MISSING" ] || { echo "::error title=Not set yet::Set in the repository's secrets and variables, then run this workflow again:$MISSING (DEPLOY.md says what each one is)"; exit 1; }
+
+      - name: Sign in to Azure
+        uses: azure/login@v3
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS || format('{{"clientId":"{0}","clientSecret":"{1}","tenantId":"{2}","subscriptionId":"{3}"}}', secrets.AZURE_CLIENT_ID, secrets.AZURE_CLIENT_SECRET, secrets.AZURE_TENANT_ID, secrets.AZURE_SUBSCRIPTION_ID) }}
+
+      - name: .NET 10 SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build and deploy the flow
+        id: code
+        env:
+          FORCE: ${{ inputs.all || false }}
+        run: bash .github/scripts/ai2dev-cpi/deploy-code.sh 'Fetch_study_information_data_from_Clinical_study_API' 'src/FetchStudyInformationDataFromClinicalStudyAPIFunction/FetchStudyInformationDataFromClinicalStudyAPIFunction.csproj'
+
+  deploy_receive_irt_actuals_data_from:
+    name: 'Receive IRT Actuals Data from IRT during a clinical study'
+    needs: azure
+    if: needs.azure.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      deployed: ${{ steps.code.outputs.deployed }}
+    steps:
+      - name: Check out the branch
+        uses: actions/checkout@v5
+
+      - name: Its secrets and values are set
+        env:
+          RECEIVE_IRT_ACTUALS_DATA_FROM_FlowParameters__CloudIrtaActualEndpoint: ${{ (vars.RECEIVE_IRT_ACTUALS_DATA_FROM_FlowParameters__CloudIrtaActualEndpoint || secrets.RECEIVE_IRT_ACTUALS_DATA_FROM_FlowParameters__CloudIrtaActualEndpoint) != '' }}
+          RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__TokenUrl: ${{ (vars.RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__TokenUrl || secrets.RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__TokenUrl) != '' }}
+          RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__ClientId: ${{ (vars.RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__ClientId || secrets.RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__ClientId) != '' }}
+          RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__ClientSecret: ${{ (secrets.RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__ClientSecret) != '' }}
+        run: |
+          MISSING=""
+          for NAME in RECEIVE_IRT_ACTUALS_DATA_FROM_FlowParameters__CloudIrtaActualEndpoint RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__TokenUrl RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__ClientId RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__ClientSecret; do [ "${!NAME}" = true ] || MISSING="$MISSING $NAME"; done
+          [ -z "$MISSING" ] || { echo "::error title=Not set yet::Set in the repository's secrets and variables, then run this workflow again:$MISSING (DEPLOY.md says what each one is)"; exit 1; }
+
+      - name: Sign in to Azure
+        uses: azure/login@v3
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS || format('{{"clientId":"{0}","clientSecret":"{1}","tenantId":"{2}","subscriptionId":"{3}"}}', secrets.AZURE_CLIENT_ID, secrets.AZURE_CLIENT_SECRET, secrets.AZURE_TENANT_ID, secrets.AZURE_SUBSCRIPTION_ID) }}
+
+      - name: .NET 10 SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build and deploy the flow
+        id: code
+        env:
+          FORCE: ${{ inputs.all || false }}
+        run: bash .github/scripts/ai2dev-cpi/deploy-code.sh 'Receive_IRT_Actuals_Data_from_IRT_during_a_clinical_study' 'src/ReceiveIRTActualsDataFromIRTDuringAClinicalStudyFunction/ReceiveIRTActualsDataFromIRTDuringAClinicalStudyFunction.csproj'
+
+  deploy_receive_irt_master_data_from_irt:
+    name: 'Receive IRT Master data from IRT during a clinical study'
+    needs: azure
+    if: needs.azure.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      deployed: ${{ steps.code.outputs.deployed }}
+    steps:
+      - name: Check out the branch
+        uses: actions/checkout@v5
+
+      - name: Its secrets and values are set
+        env:
+          RECEIVE_IRT_MASTER_DATA_FROM_IRT_FlowParameters__ODataEndpoint: ${{ (vars.RECEIVE_IRT_MASTER_DATA_FROM_IRT_FlowParameters__ODataEndpoint || secrets.RECEIVE_IRT_MASTER_DATA_FROM_IRT_FlowParameters__ODataEndpoint) != '' }}
+          RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__TokenUrl: ${{ (vars.RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__TokenUrl || secrets.RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__TokenUrl) != '' }}
+          RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__ClientId: ${{ (vars.RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__ClientId || secrets.RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__ClientId) != '' }}
+          RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__ClientSecret: ${{ (secrets.RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__ClientSecret) != '' }}
+        run: |
+          MISSING=""
+          for NAME in RECEIVE_IRT_MASTER_DATA_FROM_IRT_FlowParameters__ODataEndpoint RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__TokenUrl RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__ClientId RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__ClientSecret; do [ "${!NAME}" = true ] || MISSING="$MISSING $NAME"; done
+          [ -z "$MISSING" ] || { echo "::error title=Not set yet::Set in the repository's secrets and variables, then run this workflow again:$MISSING (DEPLOY.md says what each one is)"; exit 1; }
+
+      - name: Sign in to Azure
+        uses: azure/login@v3
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS || format('{{"clientId":"{0}","clientSecret":"{1}","tenantId":"{2}","subscriptionId":"{3}"}}', secrets.AZURE_CLIENT_ID, secrets.AZURE_CLIENT_SECRET, secrets.AZURE_TENANT_ID, secrets.AZURE_SUBSCRIPTION_ID) }}
+
+      - name: .NET 10 SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build and deploy the flow
+        id: code
+        env:
+          FORCE: ${{ inputs.all || false }}
+        run: bash .github/scripts/ai2dev-cpi/deploy-code.sh 'Receive_IRT_Master_data_from_IRT_during_a_clinical_study' 'src/ReceiveIRTMasterDataFromIRTDuringAClinicalStudyFunction/ReceiveIRTMasterDataFromIRTDuringAClinicalStudyFunction.csproj'
+
+  checks:
+    name: Checks
+    needs: [azure, deploy_fetch_study_information_data, deploy_receive_irt_actuals_data_from, deploy_receive_irt_master_data_from_irt]
+    if: ${{ !cancelled() && needs.azure.outputs.ready == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the branch
+        uses: actions/checkout@v5
+
+      - name: Sign in to Azure
+        uses: azure/login@v3
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS || format('{{"clientId":"{0}","clientSecret":"{1}","tenantId":"{2}","subscriptionId":"{3}"}}', secrets.AZURE_CLIENT_ID, secrets.AZURE_CLIENT_SECRET, secrets.AZURE_TENANT_ID, secrets.AZURE_SUBSCRIPTION_ID) }}
+
+      - name: Each flow runs and reaches its systems
+        run: bash .github/scripts/ai2dev-cpi/checks.sh

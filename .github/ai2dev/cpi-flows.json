@@ -1,0 +1,357 @@
+{
+  "version": 1,
+  "name": "Clinical_Supply_IRT",
+  "flows": [
+    {
+      "folder": "Fetch_study_information_data_from_Clinical_study_API",
+      "flowName": "Fetch study information data from Clinical study API",
+      "tag": "FETCH_STUDY_INFORMATION_DATA",
+      "csproj": "src/FetchStudyInformationDataFromClinicalStudyAPIFunction/FetchStudyInformationDataFromClinicalStudyAPIFunction.csproj",
+      "trigger": {
+        "kind": "http",
+        "route": "http/Study/Fetch"
+      },
+      "settings": [
+        {
+          "name": "ClinicalStudyApiOAuthOptions__TokenUrl",
+          "env": "FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__TokenUrl",
+          "kind": "address",
+          "needed": true
+        },
+        {
+          "name": "ClinicalStudyApiOAuthOptions__ClientId",
+          "env": "FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__ClientId",
+          "kind": "option",
+          "needed": true
+        },
+        {
+          "name": "ClinicalStudyApiOAuthOptions__ClientSecret",
+          "env": "FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__ClientSecret",
+          "kind": "secret",
+          "needed": true
+        },
+        {
+          "name": "ClinicalStudyApiOAuthOptions__Scope",
+          "env": "FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__Scope",
+          "kind": "option",
+          "needed": false
+        },
+        {
+          "name": "ClinicalStudyApiOAuthOptions__CredentialsInHeader",
+          "env": "FETCH_STUDY_INFORMATION_DATA_ClinicalStudyApiOAuthOptions__CredentialsInHeader",
+          "kind": "option",
+          "needed": false,
+          "codeDefault": true
+        },
+        {
+          "name": "FlowParameters__ODataEndpoint",
+          "env": "FETCH_STUDY_INFORMATION_DATA_FlowParameters__ODataEndpoint",
+          "kind": "address",
+          "needed": true,
+          "placeholder": "<Cloud_StudyAPIEndpoint>",
+          "parameter": "OData_Endpoint"
+        },
+        {
+          "name": "FlowParameters__DatastoreName",
+          "env": "FETCH_STUDY_INFORMATION_DATA_FlowParameters__DatastoreName",
+          "kind": "option",
+          "needed": false,
+          "codeDefault": true,
+          "value": "DATASTORE_NAME",
+          "parameter": "DATASTORE_NAME"
+        },
+        {
+          "name": "FlowParameters__CredentialName",
+          "env": "FETCH_STUDY_INFORMATION_DATA_FlowParameters__CredentialName",
+          "kind": "option",
+          "needed": false,
+          "value": "CREDENTIAL_NAME",
+          "note": "a credential's name in CPI: its login has settings of its own",
+          "parameter": "CREDENTIAL_NAME"
+        },
+        {
+          "name": "FlowParameters__CredentialNameMaterial",
+          "env": "FETCH_STUDY_INFORMATION_DATA_FlowParameters__CredentialNameMaterial",
+          "kind": "option",
+          "needed": true
+        },
+        {
+          "name": "FlowParameters__ApiResourcePath",
+          "env": "FETCH_STUDY_INFORMATION_DATA_FlowParameters__ApiResourcePath",
+          "kind": "option",
+          "needed": true,
+          "placeholder": "<API_RESOURCE_PATH>",
+          "parameter": "API_RESOURCE_PATH"
+        },
+        {
+          "name": "FlowParameters__UserRole",
+          "env": "FETCH_STUDY_INFORMATION_DATA_FlowParameters__UserRole",
+          "kind": "option",
+          "needed": false,
+          "codeDefault": true,
+          "value": "ESBMessaging.send",
+          "parameter": "USER_ROLE"
+        },
+        {
+          "name": "FlowParameters__HttpEndpoint",
+          "env": "FETCH_STUDY_INFORMATION_DATA_FlowParameters__HttpEndpoint",
+          "kind": "address",
+          "needed": false,
+          "codeDefault": true,
+          "value": "/Study/Fetch",
+          "parameter": "Http_Endpoint"
+        }
+      ],
+      "credentials": null,
+      "dataStore": true,
+      "calls": [],
+      "targets": [
+        {
+          "kind": "token",
+          "name": "ClinicalStudyApiOAuthOptions",
+          "url": "ClinicalStudyApiOAuthOptions__TokenUrl",
+          "user": "ClinicalStudyApiOAuthOptions__ClientId",
+          "key": "ClinicalStudyApiOAuthOptions__ClientSecret",
+          "scope": "ClinicalStudyApiOAuthOptions__Scope",
+          "inHeader": "ClinicalStudyApiOAuthOptions__CredentialsInHeader"
+        },
+        {
+          "kind": "system",
+          "name": "FlowParameters__ODataEndpoint",
+          "url": "FlowParameters__ODataEndpoint"
+        },
+        {
+          "kind": "system",
+          "name": "FlowParameters__HttpEndpoint",
+          "url": "FlowParameters__HttpEndpoint"
+        }
+      ],
+      "links": [],
+      "checkTargets": 3
+    },
+    {
+      "folder": "Receive_IRT_Actuals_Data_from_IRT_during_a_clinical_study",
+      "flowName": "Receive IRT Actuals Data from IRT during a clinical study",
+      "tag": "RECEIVE_IRT_ACTUALS_DATA_FROM",
+      "csproj": "src/ReceiveIRTActualsDataFromIRTDuringAClinicalStudyFunction/ReceiveIRTActualsDataFromIRTDuringAClinicalStudyFunction.csproj",
+      "trigger": {
+        "kind": "http",
+        "route": "http/irtactual"
+      },
+      "settings": [
+        {
+          "name": "FlowParameters__CloudIrtaActualEndpoint",
+          "env": "RECEIVE_IRT_ACTUALS_DATA_FROM_FlowParameters__CloudIrtaActualEndpoint",
+          "kind": "address",
+          "needed": true
+        },
+        {
+          "name": "FlowParameters__DataStoreName",
+          "env": "RECEIVE_IRT_ACTUALS_DATA_FROM_FlowParameters__DataStoreName",
+          "kind": "option",
+          "needed": false,
+          "codeDefault": true,
+          "value": "DATASTORE_NAME",
+          "parameter": "DATASTORE_NAME"
+        },
+        {
+          "name": "FlowParameters__HttpEndpoint",
+          "env": "RECEIVE_IRT_ACTUALS_DATA_FROM_FlowParameters__HttpEndpoint",
+          "kind": "address",
+          "needed": false,
+          "codeDefault": true,
+          "value": "/irtactual",
+          "parameter": "HTTP_ENDPOINT"
+        },
+        {
+          "name": "FlowParameters__CredentialName",
+          "env": "RECEIVE_IRT_ACTUALS_DATA_FROM_FlowParameters__CredentialName",
+          "kind": "option",
+          "needed": true,
+          "value": "CREDENTIAL_NAME",
+          "note": "a credential's name in CPI: its login has settings of its own",
+          "parameter": "CREDENTIAL_NAME"
+        },
+        {
+          "name": "FlowParameters__UserRole",
+          "env": "RECEIVE_IRT_ACTUALS_DATA_FROM_FlowParameters__UserRole",
+          "kind": "option",
+          "needed": false,
+          "codeDefault": true,
+          "value": "ESBMessaging.send",
+          "parameter": "USER_ROLE"
+        },
+        {
+          "name": "ODataReceiverOAuth2__TokenUrl",
+          "env": "RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__TokenUrl",
+          "kind": "address",
+          "needed": true
+        },
+        {
+          "name": "ODataReceiverOAuth2__ClientId",
+          "env": "RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__ClientId",
+          "kind": "option",
+          "needed": true
+        },
+        {
+          "name": "ODataReceiverOAuth2__ClientSecret",
+          "env": "RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__ClientSecret",
+          "kind": "secret",
+          "needed": true
+        },
+        {
+          "name": "ODataReceiverOAuth2__Scope",
+          "env": "RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__Scope",
+          "kind": "option",
+          "needed": false
+        },
+        {
+          "name": "ODataReceiverOAuth2__CredentialsInHeader",
+          "env": "RECEIVE_IRT_ACTUALS_DATA_FROM_ODataReceiverOAuth2__CredentialsInHeader",
+          "kind": "option",
+          "needed": false,
+          "codeDefault": true
+        }
+      ],
+      "credentials": null,
+      "dataStore": true,
+      "calls": [],
+      "targets": [
+        {
+          "kind": "token",
+          "name": "ODataReceiverOAuth2",
+          "url": "ODataReceiverOAuth2__TokenUrl",
+          "user": "ODataReceiverOAuth2__ClientId",
+          "key": "ODataReceiverOAuth2__ClientSecret",
+          "scope": "ODataReceiverOAuth2__Scope",
+          "inHeader": "ODataReceiverOAuth2__CredentialsInHeader"
+        },
+        {
+          "kind": "system",
+          "name": "FlowParameters__CloudIrtaActualEndpoint",
+          "url": "FlowParameters__CloudIrtaActualEndpoint"
+        },
+        {
+          "kind": "system",
+          "name": "FlowParameters__HttpEndpoint",
+          "url": "FlowParameters__HttpEndpoint"
+        }
+      ],
+      "links": [],
+      "checkTargets": 3
+    },
+    {
+      "folder": "Receive_IRT_Master_data_from_IRT_during_a_clinical_study",
+      "flowName": "Receive IRT Master data from IRT during a clinical study",
+      "tag": "RECEIVE_IRT_MASTER_DATA_FROM_IRT",
+      "csproj": "src/ReceiveIRTMasterDataFromIRTDuringAClinicalStudyFunction/ReceiveIRTMasterDataFromIRTDuringAClinicalStudyFunction.csproj",
+      "trigger": {
+        "kind": "http",
+        "route": "http/irtMaster"
+      },
+      "settings": [
+        {
+          "name": "FlowParameters__DataStoreName",
+          "env": "RECEIVE_IRT_MASTER_DATA_FROM_IRT_FlowParameters__DataStoreName",
+          "kind": "option",
+          "needed": false,
+          "codeDefault": true,
+          "value": "DATASTORE_NAME",
+          "parameter": "DATASTORE_NAME"
+        },
+        {
+          "name": "FlowParameters__ODataEndpoint",
+          "env": "RECEIVE_IRT_MASTER_DATA_FROM_IRT_FlowParameters__ODataEndpoint",
+          "kind": "address",
+          "needed": true,
+          "placeholder": "<CLOUD_IRTMASTER_API_ENDPOINT>",
+          "parameter": "ODATA_ENDPOINT"
+        },
+        {
+          "name": "FlowParameters__HttpEndpoint",
+          "env": "RECEIVE_IRT_MASTER_DATA_FROM_IRT_FlowParameters__HttpEndpoint",
+          "kind": "address",
+          "needed": false,
+          "codeDefault": true,
+          "value": "/irtMaster",
+          "parameter": "HTTP_ENDPOINT"
+        },
+        {
+          "name": "FlowParameters__CredentialName",
+          "env": "RECEIVE_IRT_MASTER_DATA_FROM_IRT_FlowParameters__CredentialName",
+          "kind": "option",
+          "needed": true,
+          "value": "CREDENTIAL_NAME",
+          "note": "a credential's name in CPI: its login has settings of its own",
+          "parameter": "CREDENTIAL_NAME"
+        },
+        {
+          "name": "FlowParameters__UserRole",
+          "env": "RECEIVE_IRT_MASTER_DATA_FROM_IRT_FlowParameters__UserRole",
+          "kind": "option",
+          "needed": false,
+          "codeDefault": true,
+          "value": "ESBMessaging.send",
+          "parameter": "USER_ROLE"
+        },
+        {
+          "name": "ODataReceiverOAuthOptions__TokenUrl",
+          "env": "RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__TokenUrl",
+          "kind": "address",
+          "needed": true
+        },
+        {
+          "name": "ODataReceiverOAuthOptions__ClientId",
+          "env": "RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__ClientId",
+          "kind": "option",
+          "needed": true
+        },
+        {
+          "name": "ODataReceiverOAuthOptions__ClientSecret",
+          "env": "RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__ClientSecret",
+          "kind": "secret",
+          "needed": true
+        },
+        {
+          "name": "ODataReceiverOAuthOptions__Scope",
+          "env": "RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__Scope",
+          "kind": "option",
+          "needed": false
+        },
+        {
+          "name": "ODataReceiverOAuthOptions__CredentialsInHeader",
+          "env": "RECEIVE_IRT_MASTER_DATA_FROM_IRT_ODataReceiverOAuthOptions__CredentialsInHeader",
+          "kind": "option",
+          "needed": false,
+          "codeDefault": true
+        }
+      ],
+      "credentials": null,
+      "dataStore": true,
+      "calls": [],
+      "targets": [
+        {
+          "kind": "token",
+          "name": "ODataReceiverOAuthOptions",
+          "url": "ODataReceiverOAuthOptions__TokenUrl",
+          "user": "ODataReceiverOAuthOptions__ClientId",
+          "key": "ODataReceiverOAuthOptions__ClientSecret",
+          "scope": "ODataReceiverOAuthOptions__Scope",
+          "inHeader": "ODataReceiverOAuthOptions__CredentialsInHeader"
+        },
+        {
+          "kind": "system",
+          "name": "FlowParameters__ODataEndpoint",
+          "url": "FlowParameters__ODataEndpoint"
+        },
+        {
+          "kind": "system",
+          "name": "FlowParameters__HttpEndpoint",
+          "url": "FlowParameters__HttpEndpoint"
+        }
+      ],
+      "links": [],
+      "checkTargets": 3
+    }
+  ]
+}

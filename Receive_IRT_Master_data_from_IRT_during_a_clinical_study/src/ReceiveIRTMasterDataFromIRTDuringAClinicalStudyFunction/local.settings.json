@@ -1,0 +1,14 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FlowParameters__ODataEndpoint": "",
+    "FlowParameters__CredentialName": "",
+    "ODataReceiverOAuthOptions__TokenUrl": "",
+    "ODataReceiverOAuthOptions__ClientId": "",
+    "ODataReceiverOAuthOptions__ClientSecret": "",
+    "ODataReceiverOAuthOptions__Scope": "",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "DataStore__ConnectionString": "UseDevelopmentStorage=true"
+  }
+}

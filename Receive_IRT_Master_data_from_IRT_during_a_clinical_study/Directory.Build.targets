@@ -1,0 +1,17 @@
+<Project>
+  <!-- The integration flow's XSLT mappings, message mappings and their schemas, embedded byte for byte as exported:
+       Cpi/XsltMapping.cs and Cpi/MessageMapping.cs read each one as "Mappings/{file name}". Added by AI2Dev's build:
+       never change it, and never change the files in Mappings/. -->
+  <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)/Mappings')">
+    <EmbeddedResource Include="Mappings/*.xsl;Mappings/*.xslt;Mappings/*.mmap;Mappings/*.xsd" LogicalName="Mappings/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <!-- Long Content Modifier bodies, as exported: read by Cpi/CpiBodies.cs as "Bodies/{file}" -->
+  <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)/Bodies')">
+    <EmbeddedResource Include="Bodies/*.txt" LogicalName="Bodies/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <!-- The export's value mappings (each Value Mapping artifact's value_mapping.xml), read by Cpi/CpiValueMapping.cs as
+       "ValueMappings/{artifact}.xml" -->
+  <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)/ValueMappings')">
+    <EmbeddedResource Include="ValueMappings/*.xml" LogicalName="ValueMappings/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

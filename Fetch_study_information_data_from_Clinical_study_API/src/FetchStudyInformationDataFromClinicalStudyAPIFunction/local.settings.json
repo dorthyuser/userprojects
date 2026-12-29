@@ -1,0 +1,19 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FlowParameters__ODataEndpoint": "",
+    "FlowParameters__CredentialName": "",
+    "FlowParameters__CredentialNameMaterial": "",
+    "FlowParameters__ApiResourcePath": "",
+    "ClinicalStudyApiOAuthOptions__TokenUrl": "",
+    "ClinicalStudyApiOAuthOptions__ClientId": "",
+    "ClinicalStudyApiOAuthOptions__ClientSecret": "",
+    "ClinicalStudyApiOAuthOptions__Scope": "",
+    "CpiDataStore__ConnectionString": "",
+    "CpiDataStore__TableName": "",
+    "CpiDataStore__BlobContainerName": "",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "DataStore__ConnectionString": "UseDevelopmentStorage=true"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FlowParameters__CloudIrtaActualEndpoint": "",
+    "FlowParameters__CredentialName": "",
+    "ODataReceiverOAuth2__TokenUrl": "",
+    "ODataReceiverOAuth2__ClientId": "",
+    "ODataReceiverOAuth2__ClientSecret": "",
+    "ODataReceiverOAuth2__Scope": "",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "DataStore__ConnectionString": "UseDevelopmentStorage=true"
+  }
+}
