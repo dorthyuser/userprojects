@@ -1,0 +1,27 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{8B26AF9A-73D3-BCCD-FB06-448762C2646A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CustomerOrdersFromS4HANAFunction", "src\CustomerOrdersFromS4HANAFunction\CustomerOrdersFromS4HANAFunction.csproj", "{CCD1F9E4-B4CF-D723-B39C-7337572538ED}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{CCD1F9E4-B4CF-D723-B39C-7337572538ED}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CCD1F9E4-B4CF-D723-B39C-7337572538ED}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CCD1F9E4-B4CF-D723-B39C-7337572538ED}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CCD1F9E4-B4CF-D723-B39C-7337572538ED}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{CCD1F9E4-B4CF-D723-B39C-7337572538ED} = {8B26AF9A-73D3-BCCD-FB06-448762C2646A}
+	EndGlobalSection
+EndGlobal

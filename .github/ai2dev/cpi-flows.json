@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "name": "Corvane_Customer_and_Order_Integration",
+  "flows": [
+    {
+      "folder": "Create_Sales_Order_in_S4HANA",
+      "flowName": "Create Sales Order in S4HANA",
+      "tag": "CREATE_SALES_ORDER_IN_S4HANA",
+      "csproj": "src/CreateSalesOrderInS4HANAFunction/CreateSalesOrderInS4HANAFunction.csproj",
+      "trigger": {
+        "kind": "http",
+        "route": "http/corvane/salesorder/create"
+      },
+      "settings": [
+        {
+          "name": "S4HanaCredential__User",
+          "env": "CREATE_SALES_ORDER_IN_S4HANA_S4HanaCredential__User",
+          "kind": "option",
+          "needed": true
+        },
+        {
+          "name": "S4HanaCredential__Password",
+          "env": "CREATE_SALES_ORDER_IN_S4HANA_S4HanaCredential__Password",
+          "kind": "secret",
+          "needed": true
+        },
+        {
+          "name": "SalesOrderFlow__S4HanaSalesOrderAddress",
+          "env": "CREATE_SALES_ORDER_IN_S4HANA_SalesOrderFlow__S4HanaSalesOrderAddress",
+          "kind": "address",
+          "needed": false,
+          "codeDefault": true,
+          "value": "https://erp.ai2dev.com/sap/opu/odata/sap/API_SALES_ORDER_SRV",
+          "parameter": "S4HANA_Sales_Order_Address"
+        },
+        {
+          "name": "SalesOrderFlow__SalesOrganization",
+          "env": "CREATE_SALES_ORDER_IN_S4HANA_SalesOrderFlow__SalesOrganization",
+          "kind": "option",
+          "needed": false,
+          "codeDefault": true,
+          "value": "1000",
+          "parameter": "Sales_Organization"
+        },
+        {
+          "name": "SalesOrderFlow__DistributionChannel",
+          "env": "CREATE_SALES_ORDER_IN_S4HANA_SalesOrderFlow__DistributionChannel",
+          "kind": "option",
+          "needed": false,
+          "codeDefault": true,
+          "value": "10",
+          "parameter": "Distribution_Channel"
+        },
+        {
+          "name": "SalesOrderFlow__Division",
+          "env": "CREATE_SALES_ORDER_IN_S4HANA_SalesOrderFlow__Division",
+          "kind": "option",
+          "needed": false,
+          "codeDefault": true,
+          "value": "00",
+          "parameter": "Division"
+        }
+      ],
+      "credentials": null,
+      "dataStore": false,
+      "calls": [],
+      "targets": [
+        {
+          "kind": "system",
+          "name": "SalesOrderFlow__S4HanaSalesOrderAddress",
+          "url": "SalesOrderFlow__S4HanaSalesOrderAddress"
+        }
+      ],
+      "links": [],
+      "checkTargets": 1
+    },
+    {
+      "folder": "Customer_Lookup_from_S4HANA",
+      "flowName": "Customer Lookup from S4HANA",
+      "tag": "CUSTOMER_LOOKUP_FROM_S4HANA",
+      "csproj": "src/CustomerLookupFromS4HANAFunction/CustomerLookupFromS4HANAFunction.csproj",
+      "trigger": {
+        "kind": "http",
+        "route": "http/corvane/customer/lookup"
+      },
+      "settings": [
+        {
+          "name": "S4HanaCredentialOptions__User",
+          "env": "CUSTOMER_LOOKUP_FROM_S4HANA_S4HanaCredentialOptions__User",
+          "kind": "option",
+          "needed": true
+        },
+        {
+          "name": "S4HanaCredentialOptions__Password",
+          "env": "CUSTOMER_LOOKUP_FROM_S4HANA_S4HanaCredentialOptions__Password",
+          "kind": "secret",
+          "needed": true
+        },
+        {
+          "name": "S4HanaOptions__BusinessPartnerAddress",
+          "env": "CUSTOMER_LOOKUP_FROM_S4HANA_S4HanaOptions__BusinessPartnerAddress",
+          "kind": "address",
+          "needed": false,
+          "codeDefault": true
+        },
+        {
+          "name": "S4HanaOptions__CredentialName",
+          "env": "CUSTOMER_LOOKUP_FROM_S4HANA_S4HanaOptions__CredentialName",
+          "kind": "option",
+          "needed": false,
+          "codeDefault": true
+        }
+      ],
+      "credentials": null,
+      "dataStore": false,
+      "calls": [],
+      "targets": [
+        {
+          "kind": "system",
+          "name": "S4HanaOptions__BusinessPartnerAddress",
+          "url": "S4HanaOptions__BusinessPartnerAddress"
+        }
+      ],
+      "links": [],
+      "checkTargets": 1
+    },
+    {
+      "folder": "Customer_Orders_from_S4HANA",
+      "flowName": "Customer Orders from S4HANA",
+      "tag": "CUSTOMER_ORDERS_FROM_S4HANA",
+      "csproj": "src/CustomerOrdersFromS4HANAFunction/CustomerOrdersFromS4HANAFunction.csproj",
+      "trigger": {
+        "kind": "http",
+        "route": "http/corvane/customer/orders"
+      },
+      "settings": [
+        {
+          "name": "FlowParameters__S4HanaSalesOrderAddress",
+          "env": "CUSTOMER_ORDERS_FROM_S4HANA_FlowParameters__S4HanaSalesOrderAddress",
+          "kind": "address",
+          "needed": false,
+          "codeDefault": true,
+          "value": "https://erp.ai2dev.com/sap/opu/odata/sap/API_SALES_ORDER_SRV",
+          "parameter": "S4HANA_Sales_Order_Address"
+        },
+        {
+          "name": "FlowParameters__S4HanaCredential",
+          "env": "CUSTOMER_ORDERS_FROM_S4HANA_FlowParameters__S4HanaCredential",
+          "kind": "option",
+          "needed": false,
+          "codeDefault": true,
+          "value": "S4HANA_CPI_SERVICE",
+          "parameter": "S4HANA_Credential"
+        },
+        {
+          "name": "S4HanaCredential__User",
+          "env": "CUSTOMER_ORDERS_FROM_S4HANA_S4HanaCredential__User",
+          "kind": "option",
+          "needed": true
+        },
+        {
+          "name": "S4HanaCredential__Password",
+          "env": "CUSTOMER_ORDERS_FROM_S4HANA_S4HanaCredential__Password",
+          "kind": "secret",
+          "needed": true
+        }
+      ],
+      "credentials": null,
+      "dataStore": false,
+      "calls": [],
+      "targets": [
+        {
+          "kind": "system",
+          "name": "FlowParameters__S4HanaSalesOrderAddress",
+          "url": "FlowParameters__S4HanaSalesOrderAddress"
+        }
+      ],
+      "links": [],
+      "checkTargets": 1
+    }
+  ]
+}
