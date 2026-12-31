@@ -1,42 +1,46 @@
 # SIPriceUpdateOutFunction
 
-Migrates PI/PO interface `interface:|BS_ERP|SI_PriceUpdate_Out|urn:corvane:pricing`.
-
-## Route
-
-- `POST /BS_ERP/SI_PriceUpdate_Out`
+Migrates PI/PO interface `interface:|BS_ERP|SI_PriceUpdate_Out|urn:corvane:pricing` to an Azure Functions isolated worker app.
 
 ## Behaviour
 
-- Accepts plain HTTP XML from ERP.
-- Reads sender message ID from header `X-Message-ID`.
-- If the header is missing, generates a new message ID and logs a warning.
-- Validates message ID format when provided.
-- Enqueues the XML message to Service Bus queue `pipo-si_priceupdate_out` with session `PRICES` for EOIO processing.
-- Returns `200` with empty body when the message is queued.
-- Returns sender-visible plain-text errors for invalid requests or queueing failures.
-- In ordered processing, applies mapping `PriceToStore.xsl`.
-- Sends the mapped payload to the stores SOAP receiver.
-- Receiver calls include header `X-Message-ID` and SOAPAction from configuration.
-- Receiver acceptance is any `2xx` status.
-- Any delivery failure returns `InOrderOutcome.Failed(...)` so the in-order queue stops and retries/release behaviour remains controlled by the build-provided queue processor.
+- Route: `POST /BS_ERP/SI_PriceUpdate_Out`
+- Authorization: Function key required
+- Sender protocol: plain HTTP
+- QoS: EOIO via Service Bus queue `pipo-si_priceupdate_out`, session `PRICES`
+- Sender payload handling: request body is the message exactly as sent, regardless of content type
+- Sender response after successful enqueue: HTTP 200 with empty body
+- Receiver: SOAP endpoint for stores
+- Request mapping sequence:
+  1. `PriceToStore.xsl`
 
 ## App settings
 
+### Required runtime setting
 - `ServiceBusConnection`
+
+### Receiver settings
 - `Receiver__Url`
 - `Receiver__SoapAction`
 - `Receiver__User`
 - `Receiver__Password`
 - `Receiver__TimeoutSeconds`
 
-## Receiver
+## Receiver call
 
-SOAP receiver channel `CC_Price_SOAP_Receiver`:
+The queued XML is mapped with `PriceToStore.xsl`, wrapped in a SOAP envelope, and sent to the receiver with:
 
-- Basic authentication
-- SOAPAction from configuration
-- SOAP 1.1 envelope with mapped payload inside the SOAP Body
+- Header `SOAPAction: PriceUpdate`
+- Header `X-Message-ID: <original message id>`
+- Basic authentication from `Receiver__User` and `Receiver__Password`
+- Timeout from `Receiver__TimeoutSeconds`
+
+## Error behaviour
+
+- Invalid XML request: HTTP 500 plain text
+- Invalid `X-Message-ID`: HTTP 400 plain text
+- Queueing failure: HTTP 500 plain text
+- Receiver or mapping failure during EOIO processing: message remains controlled by the in-order queue until successful or operator release
 
 <!-- deploy-guide:start -->
 ## Deploy to Azure

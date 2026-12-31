@@ -1,0 +1,11 @@
+[2026-12-31T06:55:31.651Z] Test of Customer lookup from the CRM with 4 PI/PO messages
+[2026-12-31T06:55:31.670Z] • Getting the Logic Apps runtime once (Microsoft's Workflows bundle 1.194.31, about 250 MB)
+[2026-12-31T06:58:06.659Z] • Building the Logic App's local functions (.NET 10: the XSLT runner, the SOAP envelope)
+[2026-12-31T06:58:07.136Z] • Starting the Logic App's storage (Azurite: Logic Apps keeps its runs' state there)
+[2026-12-31T06:58:08.152Z] • Starting the Logic App (Logic Apps Standard runtime in the Azure Functions host)
+[2026-12-31T06:58:09.691Z] • Testing with 4 PI/PO messages
+[2026-12-31T06:58:42.395Z] ✓ Customer with a delivery block
+[2026-12-31T06:58:42.399Z] ✓ Customer 42 found
+[2026-12-31T06:58:42.403Z] ✓ Names with extra spaces
+[2026-12-31T06:58:42.412Z] ✓ Receiver error
+[2026-12-31T06:58:45.225Z] ✓ All 4 messages: the Logic App answers as PI/PO did

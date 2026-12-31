@@ -1,9 +1,8 @@
-using System.Threading;
-using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
 
 namespace SIPriceUpdateOutFunction;
 
 public interface IInboundService
 {
-    Task<InboundResult> HandleAsync(InboundRequest request, CancellationToken cancellationToken);
+    Task<IActionResult> HandleAsync(string body, string messageIdHeader, string soapActionHeader, CancellationToken cancellationToken);
 }

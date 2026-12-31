@@ -2,16 +2,9 @@ namespace SIPriceUpdateOutFunction;
 
 public sealed class ReceiverResponse
 {
-    public ReceiverResponse(int statusCode, string contentType, string body)
-    {
-        StatusCode = statusCode;
-        ContentType = contentType;
-        Body = body;
-    }
+    public int StatusCode { get; set; }
 
-    public int StatusCode { get; }
+    public string ContentType { get; set; } = string.Empty;
 
-    public string ContentType { get; }
-
-    public string Body { get; }
+    public string Body { get; set; } = string.Empty;
 }

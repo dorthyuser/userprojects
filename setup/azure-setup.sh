@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# The Azure setup of the SAP PI/PO interfaces of "PO1_export_20261216" — the Bicep deploy (written by AI2Dev). Run it ONCE, before
+# The Azure setup of the SAP PI/PO interfaces of "PO1_export_20261228" — the Bicep deploy (written by AI2Dev). Run it ONCE, before
 # the workflow can deploy, as someone with Owner on the subscription (it creates role assignments), in Azure Cloud Shell
 # (Bash), which has az and jq — from AI2Dev's setup download (no GitHub access needed):
-#   upload ai2dev-setup-po1-export-20261216.zip (Cloud Shell → Manage files → Upload), then
-#   unzip -o ai2dev-setup-po1-export-20261216.zip && code ai2dev-setup-po1-export-20261216/setup/platform.bicepparam
-#   bash ai2dev-setup-po1-export-20261216/setup/azure-setup.sh
+#   upload ai2dev-setup-po1-export-20261228.zip (Cloud Shell → Manage files → Upload), then
+#   unzip -o ai2dev-setup-po1-export-20261228.zip && code ai2dev-setup-po1-export-20261228/setup/platform.bicepparam
+#   bash ai2dev-setup-po1-export-20261228/setup/azure-setup.sh
 # or from a clone of the branch: git clone -b pipo-po1 https://github.com/dorthyuser/userprojects.git && cd userprojects && bash setup/azure-setup.sh
 # First set the values marked ← in setup/platform.bicepparam: this checks them before anything is made.
 #
-# It makes the platform (setup/platform.bicep) the deployment stack "ai2dev-platform-po1-export-20261216", protected from deletion: the
+# It makes the platform (setup/platform.bicep) the deployment stack "ai2dev-platform-po1-export-20261228", protected from deletion: the
 # deploy identity GitHub Actions signs in as (OpenID Connect — no password in GitHub), trusted by the branch only; Key
 # Vault; the private network with its one outbound IP; API Management. It asks for the receivers' passwords (typed
 # hidden, twice) into Key Vault, and writes the branch's repository secrets (github-secrets.env: the Azure sign-in's
@@ -16,7 +16,7 @@
 # Environment instead of the questions: SUBSCRIPTION_ID, RESOURCE_GROUP, REGION.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-PLATFORM_STACK='ai2dev-platform-po1-export-20261216'
+PLATFORM_STACK='ai2dev-platform-po1-export-20261228'
 OWNER_REPO='dorthyuser/userprojects'
 BRANCH='pipo-po1'
 OUT="github-secrets.env"
@@ -42,8 +42,8 @@ VNET=$(param vnetName); NAT=$(param natGatewayName); EXISTING_IP=$(param existin
 CURRENT=$(az account show --query id -o tsv 2>/dev/null | tr -d '\r' || true)
 [[ -n "${SUBSCRIPTION_ID:-}" ]] || read -rp "Subscription ID [${CURRENT:-none}]: " SUBSCRIPTION_ID
 SUBSCRIPTION_ID=${SUBSCRIPTION_ID:-$CURRENT}
-[[ -n "${RESOURCE_GROUP:-}" ]] || read -rp "Resource group [rg-po1-export-20261216]: " RESOURCE_GROUP
-RESOURCE_GROUP=${RESOURCE_GROUP:-rg-po1-export-20261216}
+[[ -n "${RESOURCE_GROUP:-}" ]] || read -rp "Resource group [rg-po1-export-20261228]: " RESOURCE_GROUP
+RESOURCE_GROUP=${RESOURCE_GROUP:-rg-po1-export-20261228}
 
 echo "1. Subscription $SUBSCRIPTION_ID, resource group $RESOURCE_GROUP"
 az account set --subscription "$SUBSCRIPTION_ID"
@@ -157,7 +157,7 @@ stack_create() { # $1 deny settings: denyDelete | none — started without waiti
   : > "$WORK/stack.out"
   az stack group create -n "$PLATFORM_STACK" -g "$RESOURCE_GROUP" --template-file setup/platform.bicep \
     --parameters setup/platform.bicepparam --action-on-unmanage detachAll --deny-settings-mode "$1" \
-    --description "AI2Dev: the platform of the SAP PI/PO interfaces of PO1_export_20261216" --yes --no-wait -o none 2> "$WORK/stack.err" || return 1
+    --description "AI2Dev: the platform of the SAP PI/PO interfaces of PO1_export_20261228" --yes --no-wait -o none 2> "$WORK/stack.err" || return 1
   STACK_SLOW_NOTE="API Management takes longest when it is new" watch_stack "$RESOURCE_GROUP" "$PLATFORM_STACK" "$OLD" | tee "$WORK/stack.out"
 }
 # Deny-delete needs Azure to register the tenant for it once; when Azure cannot (DeploymentStackTenantRegistrationFailed,

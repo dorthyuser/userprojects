@@ -1,5 +1,5 @@
-// The SAP PI/PO interfaces of "PO1_export_20261216" on Azure (written by AI2Dev, the Bicep deploy): every interface of the branch
-// pipo-po1 of dorthyuser/userprojects, deployed by the workflow as the deployment stack "ai2dev-po1-export-20261216". The platform it stands on
+// The SAP PI/PO interfaces of "PO1_export_20261228" on Azure (written by AI2Dev, the Bicep deploy): every interface of the branch
+// pipo-po1 of dorthyuser/userprojects, deployed by the workflow as the deployment stack "ai2dev-po1-export-20261228". The platform it stands on
 // — Key Vault, the network and its outbound IP, API Management — is the setup's (setup/platform.bicep): read here, never
 // changed. The values: main.bicepparam (the platform's outputs and the repository secrets, through the workflow).
 targetScope = 'resourceGroup'
@@ -28,7 +28,7 @@ param settings_si_priceupdate_out object
 var tags = {
   'ai2dev-repo': 'dorthyuser/userprojects'
   'ai2dev-branch': 'pipo-po1'
-  'ai2dev-export': 'PO1_export_20261216'
+  'ai2dev-export': 'PO1_export_20261228'
 }
 var deployId = take(uniqueString(resourceGroup().id, 'dorthyuser/userprojects', 'pipo-po1'), 8)
 
@@ -36,7 +36,7 @@ var deployId = take(uniqueString(resourceGroup().id, 'dorthyuser/userprojects', 
 func given(settings object) object => toObject(filter(items(settings), s => !empty(s.value)), s => s.key, s => s.value)
 
 resource workspace 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
-  name: 'log-ai2dev-po1-export-20261216-${deployId}'
+  name: 'log-ai2dev-po1-export-20261228-${deployId}'
   location: location
   tags: tags
   properties: {
@@ -48,7 +48,7 @@ resource workspace 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
 module serviceBus 'modules/serviceBus.bicep' = {
   name: 'ai2dev-service-bus'
   params: {
-    name: 'sb-po1-export-20261216-${deployId}'
+    name: 'sb-po1-export-20261228-${deployId}'
     location: location
     tags: tags
     sku: serviceBusSku
@@ -61,7 +61,7 @@ module serviceBus 'modules/serviceBus.bicep' = {
 
 // The Logic Apps' Workflow Standard plan (Windows), shared by the interfaces' Logic Apps
 resource logicAppPlan 'Microsoft.Web/serverfarms@2024-04-01' = {
-  name: 'plan-la-po1-export-20261216-${deployId}'
+  name: 'plan-la-po1-export-20261228-${deployId}'
   location: location
   tags: tags
   kind: 'elastic'

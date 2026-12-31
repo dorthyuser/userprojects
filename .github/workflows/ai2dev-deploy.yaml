@@ -1,8 +1,8 @@
-# The SAP PI/PO interfaces of "PO1_export_20261216" on Azure — the Bicep deploy (AI2Dev): the platform's values, the Bicep files
-# checked and their changes shown (what-if), the interfaces as the deployment stack ai2dev-po1-export-20261216, each interface's
+# The SAP PI/PO interfaces of "PO1_export_20261228" on Azure — the Bicep deploy (AI2Dev): the platform's values, the Bicep files
+# checked and their changes shown (what-if), the interfaces as the deployment stack ai2dev-po1-export-20261228, each interface's
 # code, API Management, then the mandatory checks — the run fails when one fails, and its summary says why. Until the
 # setup is done (README.md), it stops at the first check and deploys nothing.
-name: AI2Dev SAP PI/PO interfaces PO1_export_20261216
+name: AI2Dev SAP PI/PO interfaces PO1_export_20261228
 
 on:
   push:
@@ -60,8 +60,8 @@ jobs:
       contents: read
     env:
       RESOURCE_GROUP: ${{ vars.PIPO_PO1_AZURE_RG_NAME }}
-      PLATFORM_STACK: ai2dev-platform-po1-export-20261216
-      DEPLOY_STACK: ai2dev-po1-export-20261216
+      PLATFORM_STACK: ai2dev-platform-po1-export-20261228
+      DEPLOY_STACK: ai2dev-po1-export-20261228
       REPO: ${{ github.repository }}
       BRANCH: ${{ github.ref_name }}
       # The interfaces' settings (infra/main.bicepparam reads them)
@@ -114,14 +114,14 @@ jobs:
             --no-prompt --result-format ResourceIdOnly | sed 's/\x1b\[[0-9;]*m//g' | tee "$RUNNER_TEMP/what-if.txt"
           { echo "## What the deploy changes"; echo; echo '```'; cat "$RUNNER_TEMP/what-if.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Deploy (the deployment stack ai2dev-po1-export-20261216)
+      - name: Deploy (the deployment stack ai2dev-po1-export-20261228)
         run: |
           # Started without waiting, then shown resource by resource (as Terraform shows it)
           source .github/scripts/ai2dev-watch-stack.sh
           OLD=$(stack_deployment "$RESOURCE_GROUP" "$DEPLOY_STACK")
           az stack group create -n "$DEPLOY_STACK" -g "$RESOURCE_GROUP" --template-file infra/main.bicep \
             --parameters infra/main.bicepparam --action-on-unmanage deleteResources --deny-settings-mode none \
-            --description "AI2Dev: the SAP PI/PO interfaces of PO1_export_20261216" --yes --no-wait -o none
+            --description "AI2Dev: the SAP PI/PO interfaces of PO1_export_20261228" --yes --no-wait -o none
           STACK_SLOW_NOTE="a new Workflow Standard plan or Function app takes a few minutes" watch_stack "$RESOURCE_GROUP" "$DEPLOY_STACK" "$OLD"
           az stack group show -g "$RESOURCE_GROUP" -n "$DEPLOY_STACK" --query "{state: provisioningState, resources: length(resources)}" -o tsv
 
@@ -135,8 +135,8 @@ jobs:
       contents: read
     env:
       RESOURCE_GROUP: ${{ vars.PIPO_PO1_AZURE_RG_NAME }}
-      PLATFORM_STACK: ai2dev-platform-po1-export-20261216
-      DEPLOY_STACK: ai2dev-po1-export-20261216
+      PLATFORM_STACK: ai2dev-platform-po1-export-20261228
+      DEPLOY_STACK: ai2dev-po1-export-20261228
       REPO: ${{ github.repository }}
       BRANCH: ${{ github.ref_name }}
     steps:
@@ -176,8 +176,8 @@ jobs:
       contents: read
     env:
       RESOURCE_GROUP: ${{ vars.PIPO_PO1_AZURE_RG_NAME }}
-      PLATFORM_STACK: ai2dev-platform-po1-export-20261216
-      DEPLOY_STACK: ai2dev-po1-export-20261216
+      PLATFORM_STACK: ai2dev-platform-po1-export-20261228
+      DEPLOY_STACK: ai2dev-po1-export-20261228
       REPO: ${{ github.repository }}
       BRANCH: ${{ github.ref_name }}
     steps:
@@ -217,8 +217,8 @@ jobs:
       contents: read
     env:
       RESOURCE_GROUP: ${{ vars.PIPO_PO1_AZURE_RG_NAME }}
-      PLATFORM_STACK: ai2dev-platform-po1-export-20261216
-      DEPLOY_STACK: ai2dev-po1-export-20261216
+      PLATFORM_STACK: ai2dev-platform-po1-export-20261228
+      DEPLOY_STACK: ai2dev-po1-export-20261228
       REPO: ${{ github.repository }}
       BRANCH: ${{ github.ref_name }}
     steps:
@@ -255,8 +255,8 @@ jobs:
       contents: read
     env:
       RESOURCE_GROUP: ${{ vars.PIPO_PO1_AZURE_RG_NAME }}
-      PLATFORM_STACK: ai2dev-platform-po1-export-20261216
-      DEPLOY_STACK: ai2dev-po1-export-20261216
+      PLATFORM_STACK: ai2dev-platform-po1-export-20261228
+      DEPLOY_STACK: ai2dev-po1-export-20261228
       REPO: ${{ github.repository }}
       BRANCH: ${{ github.ref_name }}
     steps:

@@ -1,13 +1,13 @@
 using 'platform.bicep'
 
-// The platform of the SAP PI/PO interfaces of "PO1_export_20261216" (written by AI2Dev). Set the values marked ←, then run
+// The platform of the SAP PI/PO interfaces of "PO1_export_20261228" (written by AI2Dev). Set the values marked ←, then run
 // setup/azure-setup.sh: it checks this file first, and tells you what each problem is.
 
-param exportName = 'PO1_export_20261216'
+param exportName = 'PO1_export_20261228'
 param githubRepository = 'dorthyuser/userprojects'
 param githubBranch = 'pipo-po1'
 param credentialName = 'gh-pipo-po1'
-param identityName = 'id-ai2dev-deploy-po1-export-20261216'
+param identityName = 'id-ai2dev-deploy-po1-export-20261228'
 
 // ← Key Vault for the receivers' passwords: 3–24 letters, digits and -, unique in Azure (an existing vault is used);
 //   <abcd>: four letters of your own

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# API Management in front of the SAP PI/PO interfaces of PO1_export_20261216 (written by AI2Dev): PI/PO's addresses, with API Management's host,
+# API Management in front of the SAP PI/PO interfaces of PO1_export_20261228 (written by AI2Dev): PI/PO's addresses, with API Management's host,
 # go to the interfaces' Functions and Logic Apps. Run by the workflow after the interfaces' jobs; their app names come in
 # the environment. Keys and signatures become secret named values: none reaches a policy or this log.
 set -euo pipefail

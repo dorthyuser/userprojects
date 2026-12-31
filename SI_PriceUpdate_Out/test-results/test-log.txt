@@ -1,0 +1,17 @@
+[2026-12-31T06:58:49.010Z] Test of Price updates from ERP to the stores, in order with 4 PI/PO messages
+[2026-12-31T06:58:49.183Z] • Publishing the function (.NET 10, Release)
+[2026-12-31T06:59:52.761Z] • The test's Service Bus with the queue pipo-si_priceupdate_out (sessions: in order): started while the code was written
+[2026-12-31T06:59:52.763Z] • Starting the function in the Azure Functions host
+[2026-12-31T06:59:53.765Z] • Testing with 4 PI/PO messages
+[2026-12-31T07:00:48.449Z] ✓ First price of the article
+[2026-12-31T07:00:48.453Z] ✓ Second price of the same article (order matters)
+[2026-12-31T07:00:48.460Z] ✓ Another article
+[2026-12-31T07:00:48.465Z] ✓ The stores system is down (503): the queue holds until it is back
+[2026-12-31T07:00:48.471Z]    · the in-order queue holds it and tries it again (the session keeps it first) — after 2 s
+[2026-12-31T07:00:48.476Z] ✓ A resend with the same message ID (duplicate detection)
+[2026-12-31T07:00:48.481Z]    · a resend with the same message ID gets 200 too — status 200
+[2026-12-31T07:00:48.484Z]    · …and is not delivered again (the queue drops a repeated ID) — 1 delivery
+[2026-12-31T07:00:48.489Z] ✓ In order: the receiver refuses the first message once (EOIO)
+[2026-12-31T07:00:48.493Z]    · the receiver accepts the 3 messages in the order they were sent — accepted: #1 → #2 → #3
+[2026-12-31T07:00:48.498Z]    · the first, refused once, comes again before any later one (no message overtakes it) — deliveries: #1 (refused) → #1 → #2 → #3
+[2026-12-31T07:00:51.576Z] ✓ All 4 messages: the function answers as PI/PO did

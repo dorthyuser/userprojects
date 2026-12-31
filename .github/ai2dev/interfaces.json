@@ -1,8 +1,8 @@
 {
-  "export": "PO1_export_20261216",
+  "export": "PO1_export_20261228",
   "stacks": {
-    "platform": "ai2dev-platform-po1-export-20261216",
-    "deploy": "ai2dev-po1-export-20261216"
+    "platform": "ai2dev-platform-po1-export-20261228",
+    "deploy": "ai2dev-po1-export-20261228"
   },
   "apis": [
     {

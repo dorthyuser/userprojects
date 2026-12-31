@@ -34,7 +34,7 @@ public static class ErrorResults
         };
     }
 
-    public static IActionResult QueueFailure()
+    public static IActionResult QueueFailed()
     {
         return new ContentResult
         {

@@ -1,6 +1,4 @@
 using Azure.Messaging.ServiceBus;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace SIPriceUpdateOutFunction;
 

@@ -44,7 +44,7 @@ elif [[ "$KIND" == logicapp ]]; then
   [[ -f lib/custom/net10.0/Functions.dll ]] || { echo "::error::the local functions were not built into lib/custom/net10.0"; exit 1; }
   rm -f Functions/global.json
   # What runs: the workflows, host.json, connections, parameters, Artifacts/ and lib/custom/ — not what .funcignore lists
-  EXCLUDE=('.git/*' '.github/*' 'replay/*')
+  EXCLUDE=('.git/*' '.github/*' 'test-results/*')
   if [[ -f .funcignore ]]; then
     while IFS= read -r LINE || [[ -n "$LINE" ]]; do
       LINE="${LINE%%#*}"; LINE="${LINE//[$'\t\r ']/}"
